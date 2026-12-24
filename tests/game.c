@@ -1,8 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
-#define main app_main
-#include "../src/main.c"
-#undef main
+#include <math.h>
+#include "../src/ui.h"
 
 static void checkLayout(int w, int h)
 {
@@ -50,21 +49,22 @@ int main(void)
     checkLayout(852,393);
     checkLayout(1280,900);
     checkLayout(500,780);
+    Player player = newPlayer();
     float dt = 1.0f/60;
-    update(LEFT|UP,dt);
+    update(&player,LEFT|UP,dt);
     assert(fabsf(hypotf(player.x-80,player.feet-119)-1)<0.001f);
-    update(JUMP,dt);
+    update(&player,JUMP,dt);
     assert(player.altitude>0);
-    for (int i=0; i<90; i++) update(JUMP,dt);
+    for (int i=0; i<90; i++) update(&player,JUMP,dt);
     assert(player.altitude==0);
-    update(0,dt);
-    update(JUMP|STRETCH,dt);
+    update(&player,0,dt);
+    update(&player,JUMP|STRETCH,dt);
     assert(player.altitude>0 && player.width==24 && player.height==6);
-    for (int i=0; i<200; i++) update(RIGHT|DOWN,dt);
+    for (int i=0; i<200; i++) update(&player,RIGHT|DOWN,dt);
     assert(player.x==154 && player.feet==141 && player.width==12 && player.height==12);
-    update(STRETCH,dt);
+    update(&player,STRETCH,dt);
     assert(player.x==148 && player.width*player.height==144);
-    for (int i=0; i<300; i++) update(LEFT|UP|STRETCH,dt);
+    for (int i=0; i<300; i++) update(&player,LEFT|UP|STRETCH,dt);
     assert(player.x==12 && player.feet==99);
     puts("OK: layout, controls, movement, jump, stretch, bounds");
 }

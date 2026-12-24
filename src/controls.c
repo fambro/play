@@ -1,0 +1,82 @@
+#include "ui.h"
+#include "colors.h"
+#include <math.h>
+
+#ifdef PLATFORM_WEB
+#include <emscripten/emscripten.h>
+
+EM_JS(int, readPointers, (float *xy), {
+    const rect = Module.canvas.getBoundingClientRect();
+    let n = 0;
+    for (const p of Module["activePointers"].values()) {
+        HEAPF32[(xy >> 2) + 2*n] = (p.clientX - rect.left)*Module.canvas.width/rect.width;
+        HEAPF32[(xy >> 2) + 2*n + 1] = (p.clientY - rect.top)*Module.canvas.height/rect.height;
+        if (++n === 8) break;
+    }
+    return n;
+});
+#endif
+
+int hit(Layout l, Vector2 p)
+{
+    float dx = (p.x-l.pad.x)/l.scale, dy = (p.y-l.pad.y)/l.scale;
+    if (fabsf(dx) < 90 && fabsf(dy) < 90) {
+        int keys = 0;
+        if (fabsf(dx)>13 && fabsf(dx)>=fabsf(dy)*0.55f) keys |= dx<0 ? LEFT : RIGHT;
+        if (fabsf(dy)>13 && fabsf(dy)>=fabsf(dx)*0.55f) keys |= dy<0 ? UP : DOWN;
+        return keys;
+    }
+    if (CheckCollisionPointCircle(p,l.z,47*l.scale)) return JUMP;
+    if (CheckCollisionPointCircle(p,l.x,47*l.scale)) return STRETCH;
+    return 0;
+}
+
+int input(Layout l)
+{
+    int keys = 0;
+    const int codes[] = {KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_Z,KEY_X};
+    for (int i=0; i<6; i++) if (IsKeyDown(codes[i])) keys |= 1<<i;
+#ifdef PLATFORM_WEB
+    float xy[16];
+    int count = readPointers(xy);
+    for (int i=0; i<count; i++) keys |= hit(l,(Vector2){xy[2*i],xy[2*i+1]});
+#else
+    if (IsMouseButtonDown(MOUSE_LEFT_BUTTON)) keys |= hit(l,GetMousePosition());
+#endif
+    return keys;
+}
+
+static void button(Vector2 center, float s, const char *label, bool held)
+{
+    DrawCircleV(center,42*s,rim);
+    DrawCircleV(center,36*s,RGB(0x83244d));
+    center.y -= held ? 1*s : 6*s;
+    DrawCircleV(center,35*s,held ? RGB(0xc6365d) : RGB(0xf04c70));
+    int size = 28*s;
+    DrawText(label,center.x-MeasureText(label,size)/2,center.y-size/2,size,ivory);
+}
+
+void drawControls(Layout l, int keys)
+{
+    float s = l.scale;
+    Vector2 p = l.pad;
+    DrawCircleV(p,85*s,RGB(0xd9cbbd));
+    for (int i=0; i<2; i++) {
+        float y = p.y-(i ? 6*s : 0);
+        Color c = i ? RGB(0x48435e) : RGB(0x211e32);
+        DrawRectangleRounded((Rectangle){p.x-74*s,y-25*s,148*s,50*s},.24f,6,c);
+        DrawRectangleRounded((Rectangle){p.x-25*s,y-74*s,50*s,148*s},.24f,6,c);
+    }
+    p.y -= 6*s;
+    DrawCircleV(p,16*s,ink);
+    const Vector2 dirs[] = {{-1,0},{1,0},{0,-1},{0,1}};
+    for (int i=0; i<4; i++) {
+        float x = dirs[i].x*s, y = dirs[i].y*s;
+        DrawTriangle((Vector2){p.x+62*x,p.y+62*y},
+                     (Vector2){p.x+46*x+11*y,p.y+46*y-11*x},
+                     (Vector2){p.x+46*x-11*y,p.y+46*y+11*x},
+                     keys & (1<<i) ? ivory : RGB(0xa6a0b7));
+    }
+    button(l.z,s,"Z",keys & JUMP);
+    button(l.x,s,"X",keys & STRETCH);
+}
