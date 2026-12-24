@@ -26,8 +26,8 @@ int hit(Layout l, Vector2 p)
         if (fabsf(dy)>13 && fabsf(dy)>=fabsf(dx)*0.55f) keys |= dy<0 ? UP : DOWN;
         return keys;
     }
-    if (CheckCollisionPointCircle(p,l.z,47*l.scale)) return JUMP;
-    if (CheckCollisionPointCircle(p,l.x,47*l.scale)) return STRETCH;
+    if (CheckCollisionPointCircle(p,l.z,47*l.scale)) return BUTTON_Z;
+    if (CheckCollisionPointCircle(p,l.x,47*l.scale)) return BUTTON_X;
     return 0;
 }
 
@@ -77,6 +77,6 @@ void drawControls(Layout l, int keys)
                      (Vector2){p.x+46*x-11*y,p.y+46*y+11*x},
                      keys & (1<<i) ? ivory : RGB(0xa6a0b7));
     }
-    button(l.z,s,"Z",keys & JUMP);
-    button(l.x,s,"X",keys & STRETCH);
+    button(l.z,s,"Z",keys & BUTTON_Z);
+    button(l.x,s,"X",keys & BUTTON_X);
 }

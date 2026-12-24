@@ -1,4 +1,7 @@
 #include "ui.h"
+#ifdef PLAY_MONITOR
+#include "monitor.h"
+#endif
 #include <math.h>
 #include <stddef.h>
 
@@ -15,7 +18,7 @@ EM_JS(int, mobileInsets, (float *insets), {
 #endif
 
 static RenderTexture2D lcd;
-static Player player;
+static Table table = {.opponent = DOG};
 
 static void frame(void)
 {
@@ -32,14 +35,20 @@ static void frame(void)
 #endif
     }
     int keys = input(l);
-    update(&player,keys,fminf(GetFrameTime(),0.05f));
-    drawGame(lcd,player);
+    uint32_t seed = 0;
+    if ((table.mode == SELECT_OPPONENT || table.mode == RESULT) && (keys & BUTTON_Z))
+        seed = GetRandomValue(0,0x7ffffffe);
+    updateTable(&table,keys,fminf(GetFrameTime(),0.05f),seed);
+    drawTable(lcd,&table);
 
     BeginDrawing();
     drawConsole(l);
     DrawTexturePro(lcd.texture,(Rectangle){0,0,WIDTH,-HEIGHT},l.screen,(Vector2){0},0,WHITE);
     drawControls(l,keys);
     EndDrawing();
+#ifdef PLAY_MONITOR
+    monitorFrame(GetTime());
+#endif
 }
 
 int main(void)
@@ -50,7 +59,6 @@ int main(void)
 #else
     InitWindow(500,780,"PLAY");
 #endif
-    player = newPlayer();
     lcd = LoadRenderTexture(WIDTH,HEIGHT);
     SetTextureFilter(lcd.texture,TEXTURE_FILTER_POINT);
 #ifdef PLATFORM_WEB

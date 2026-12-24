@@ -1,7 +1,10 @@
 VERSION ?= 6.2
 R = vendor/raylib-$(VERSION)/src
 OUT = build/$(VERSION)
-SOURCES = src/game.c src/console.c src/controls.c src/scene.c
+WEB_DIR = $(OUT)/web
+MONITOR = -DPLAY_MONITOR src/monitor.c
+CARDS = src/briscola.c src/strategy.c src/table.c
+SOURCES = src/console.c src/controls.c src/table_view.c $(CARDS)
 MODULES = rcore rshapes rtextures rtext
 OBJECTS = $(addprefix $(OUT)/,$(addsuffix .o,$(MODULES) rglfw))
 FLAGS = -O2 -I$(R) -D_DEFAULT_SOURCE
@@ -14,7 +17,7 @@ else
 LIBS = -lGL -lm -lpthread -ldl -lX11
 endif
 
-.PHONY: all run web serve test clean
+.PHONY: all run dev web web-dev serve serve-dev test test-briscola clean
 all: $(OUT)/play
 
 vendor/raylib-6.2/src/raylib.h:
@@ -32,21 +35,40 @@ $(OUT)/play: src/main.c $(SOURCES) $(wildcard src/*.h) $(OBJECTS)
 run: all
 	./$(OUT)/play
 
-web: $(R)/raylib.h
+$(OUT)/play-dev: src/main.c $(SOURCES) src/monitor.c $(wildcard src/*.h) $(OBJECTS)
+	$(CC) $(DESKTOP) -Wall -Wextra $(MONITOR) $< $(SOURCES) $(OBJECTS) $(LIBS) -o $@
+
+dev: $(OUT)/play-dev
+	./$(OUT)/play-dev
+
+web-dev serve-dev: WEB_DIR = $(OUT)/web-dev
+web-dev: WEB_FLAGS = $(MONITOR)
+web web-dev: $(R)/raylib.h
 	@command -v "$(EMCC)" >/dev/null || { \
 		echo "Compilatore $(EMCC) assente dal PATH. Su macOS esegui 'brew install emscripten' oppure attiva emsdk_env.sh." >&2; exit 1; }
-	@mkdir -p $(OUT)/web
-	"$(EMCC)" -std=gnu99 $(FLAGS) -DPLATFORM_WEB -DGRAPHICS_API_OPENGL_ES2 src/main.c $(SOURCES) \
+	@mkdir -p $(WEB_DIR)
+	"$(EMCC)" -std=gnu99 $(FLAGS) $(WEB_FLAGS) -DPLATFORM_WEB -DGRAPHICS_API_OPENGL_ES2 src/main.c $(SOURCES) \
 		$(addprefix $(R)/,$(addsuffix .c,$(MODULES))) -sUSE_GLFW=3 \
-		-sALLOW_MEMORY_GROWTH=1 -o $(OUT)/web/game.js
-	cp web/index.html $(OUT)/web/
+		-sALLOW_MEMORY_GROWTH=1 -o $(WEB_DIR)/game.js
+	cp web/index.html $(WEB_DIR)/
 
 serve: web
-	python3 -m http.server 8000 --directory $(OUT)/web
+serve-dev: web-dev
+serve serve-dev:
+	python3 -m http.server 8000 --directory $(WEB_DIR)
 
-test: $(OBJECTS)
+test-briscola:
 	@mkdir -p $(OUT)
-	$(CC) $(DESKTOP) -Wall -Wextra tests/game.c $(SOURCES) $(OBJECTS) $(LIBS) -o $(OUT)/test
+	$(CC) -std=c99 -Wall -Wextra -pedantic tests/briscola.c src/briscola.c -o $(OUT)/test-briscola
+	./$(OUT)/test-briscola
+	$(CC) -std=c99 -O2 -Wall -Wextra -pedantic tests/strategy.c src/strategy.c src/briscola.c -o $(OUT)/test-strategy
+	./$(OUT)/test-strategy
+	$(CC) -std=c99 -Wall -Wextra -pedantic tests/table.c $(CARDS) -o $(OUT)/test-table
+	./$(OUT)/test-table
+
+test: test-briscola $(OBJECTS)
+	@mkdir -p $(OUT)
+	$(CC) $(DESKTOP) -Wall -Wextra tests/game.c src/game.c src/scene.c $(SOURCES) $(OBJECTS) $(LIBS) -o $(OUT)/test
 	./$(OUT)/test
 
 clean:

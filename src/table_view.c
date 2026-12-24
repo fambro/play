@@ -1,0 +1,187 @@
+#include "ui.h"
+#include "colors.h"
+
+static const Color deep = RGB(0x102e32), felt = RGB(0x206451), mint = RGB(0x95d6a5),
+                   gold = RGB(0xffcf61), red = RGB(0xba3646), wood = RGB(0x984326);
+static const char *names[] = {"Ragazzo","Padre","Cane"};
+static const char *suits[] = {"Denari","Coppe","Spade","Bastoni"};
+static const char *ranks[] = {"2","4","5","6","7","Fante","Cavallo","Re","3","Asso"};
+
+static void label(const char *text, int x, int y, Color color)
+{
+    DrawText(text,x-MeasureText(text,10)/2,y,10,color);
+}
+
+static void field(void)
+{
+    ClearBackground(felt);
+    for (int y=0; y<144; y+=6)
+        for (int x=(y%12); x<160; x+=12) DrawPixel(x,y,RGB(0x368064));
+    DrawRectangleLines(3,3,154,138,RGB(0x398568));
+}
+
+static void portrait(int x, int y, int scale, Strategy who, const Table *t)
+{
+    static const char *faces[3][12] = {
+        {"  rrrrrr  "," rrrrrrrr "," rrwwrrrr ","kkkkkkkkkk"," kksssssk "," ksksksks ",
+          " ssksskss"," ssssssss ","  sskkss  ","   ssss   ","  bbwwbb  "," bbbbbbbb "},
+        {"   kkkk   "," kkkkkkkk "," kksssskk "," kksssssk "," kkkkkkkk "," swkwwkws ",
+         " ssssssss ","  skkkks  ","  kkkkkk  ","   ssss   ","  wwbbww  "," wwwbbwww "},
+        {"kk      kk","kkooooookk","kkoowwookk"," koowwook "," okowwoko "," okowwoko ",
+         " owwkkwwo "," owwkkwwo ","  wwkkww  ","   wrrw   ","  rrrrrr  ","  oowwoo  "}
+    };
+    DrawRectangle(x-scale,y,12*scale,12*scale,RGB(0x39716a));
+    Color colors[] = {RGB(0x201c2b),red,ivory,RGB(0xf7b585),RGB(0x6498ba),RGB(0xe38b42)};
+    const char *keys = "krwsbo";
+    for (int j=0; j<12; j++) for (int i=0; i<10; i++) {
+        char c = faces[who][j][i];
+        for (int k=0; k<6; k++) if (c == keys[k])
+            DrawRectangle(x+i*scale,y+j*scale,scale,scale,colors[k]);
+    }
+    if (who != DOG || t->mode != AT_TABLE) return;
+    bool scratch = t->scratch && (!t->wag || (int)t->time%2);
+    int dy = ((int)(t->time*8)%2)*3;
+    if (scratch) {
+        DrawRectangle(x+17,y+10+dy,4,8,wood);
+        DrawRectangle(x+16,y+8+dy,6,5,gold);
+    } else if (t->wag) {
+        DrawRectangle(x+19,y+18,5,4,colors[5]);
+        DrawRectangle(x+23,y+13+dy,4,8,colors[5]);
+        DrawRectangle(x+23,y+10+dy,4,4,ivory);
+    }
+}
+
+static void emblem(Suit s, int x, int y)
+{
+    if (s == DENARI) {
+        DrawCircle(x,y,7,wood);
+        DrawCircle(x,y,6,gold);
+        DrawCircle(x,y,4,wood);
+        DrawRectangle(x-2,y-2,4,4,gold);
+    } else if (s == COPPE) {
+        DrawRectangle(x-2,y,4,6,red);
+        DrawRectangle(x-5,y+5,10,2,red);
+        for (int i=0; i<5; i++) DrawRectangle(x-6+i,y-5+i*2,12-2*i,2,red);
+        DrawRectangle(x-7,y-6,14,2,wood);
+        DrawRectangle(x-4,y-3,2,3,gold);
+    } else if (s == SPADE) {
+        DrawRectangle(x-1,y-7,3,16,ink);
+        DrawRectangle(x-2,y-5,5,9,ink);
+        DrawRectangle(x-1,y-5,2,8,RGB(0x82adc6));
+        DrawRectangle(x-5,y+3,11,2,wood);
+        DrawRectangle(x-2,y+7,5,2,wood);
+    } else {
+        for (int i=0; i<14; i++) {
+            DrawRectangle(x+3-i/2,y-7+i,i<7 ? 5 : 4,2,wood);
+            DrawPixel(x+4-i/2,y-7+i,gold);
+        }
+        DrawRectangle(x-4,y-4,4,3,felt);
+        DrawRectangle(x-2,y-2,4,2,felt);
+        DrawRectangle(x+3,y+1,4,3,felt);
+    }
+}
+
+// 27 x 35 logical pixels.
+static void card(Card c, int x, int y, bool selected)
+{
+    if (selected) DrawRectangle(x-2,y-2,31,40,gold);
+    DrawRectangle(x,y+2,27,35,deep);
+    DrawRectangle(x,y+1,27,33,ivory);
+    DrawRectangle(x+1,y,25,35,ivory);
+    Color color = c.suit == COPPE || c.suit == DENARI ? red : deep;
+    const char *rank = TextFormat("%c","24567FCR3A"[c.rank]);
+    DrawText(rank,x+2,y+1,10,color);
+    DrawText(rank,x+18,y+24,10,color);
+    emblem(c.suit,x+13,y+17);
+}
+
+static void menu(const Table *t)
+{
+    static const char *levels[] = {"Facile","Medio","Difficile"};
+    label("T R E G N A G O",80,9,mint);
+    DrawText("BRISCOLA",80-MeasureText("BRISCOLA",20)/2,21,20,ivory);
+    label("Chi sfidi?",80,44,gold);
+    for (int i=0; i<3; i++) {
+        int x = 31+i*49, y = 63;
+        bool active = (int)t->opponent == i;
+        if (active) DrawRectangle(x-23,y-5,46,47,gold);
+        DrawRectangle(x-21,y-3,42,43,deep);
+        portrait(x-10,y,2,i,t);
+        label(names[i],x,y+27,active ? gold : ivory);
+    }
+    label(levels[t->opponent],80,109,ivory);
+    DrawRectangle(0,127,160,17,deep);
+    label("< > Scegli     Z Gioca",80,130,gold);
+}
+
+static void match(const Table *t)
+{
+    const Briscola *g = &t->game;
+    Card trump = g->deck[0];
+    DrawRectangle(0,0,160,28,deep);
+    portrait(5,2,2,t->opponent,t);
+    DrawText(names[t->opponent],35,3,10,ivory);
+    DrawText(TextFormat("%d pt",g->score[1]),35,15,10,gold);
+    label("Tu",138,3,ivory);
+    label(TextFormat("%d pt",g->score[0]),138,15,gold);
+    label("Briscola",96,3,mint);
+    label(suits[trump.suit],96,15,ivory);
+
+    if (g->remaining) {
+        DrawRectangle(5,34,27,36,deep);
+        DrawRectangle(6,35,25,33,ivory);
+        DrawRectangle(7,36,23,31,red);
+        for (int i=0; i<4; i++) DrawRectangle(9,39+i*7,3,3,gold);
+        card(trump,14,33,false);
+    }
+    label("Mazzo",139,40,mint);
+    label(TextFormat("%d",g->remaining),139,52,ivory);
+    for (int i=0; i<2; i++) {
+        // Opponent always on the left, player on the right.
+        int x = (g->leader ^ i) ? 54 : 88;
+        if (i<g->played) card(g->table[i],x,33,false);
+        else DrawRectangleLines(x,33,27,35,RGB(0x488d71));
+    }
+
+    bool turn = g->played<2 && (g->leader ^ g->played)==0;
+    DrawRectangle(0,74,160,14,deep);
+    if (g->played==2) {
+        Card a = g->table[0], b = g->table[1];
+        int winner = g->leader ^ beats(b,a,trump.suit);
+        label(TextFormat("%s +%d    Z Raccogli",winner ? names[t->opponent] : "Tu",
+                         cardPoints(a)+cardPoints(b)),80,76,gold);
+    } else if (turn) label(g->played ? "Rispondi" : "Apri tu",80,76,ivory);
+    else label(t->growl ? "GRR!" : TextFormat("%s pensa...",names[t->opponent]),80,76,gold);
+
+    int n = g->count[0];
+    for (int i=0; i<n; i++) {
+        bool selected = turn && i==t->selected;
+        card(g->hand[0][i],67+39*i-39*(n-1)/2,selected ? 92 : 96,selected);
+    }
+    DrawRectangle(0,133,160,11,deep);
+    if (turn) {
+        Card c = g->hand[0][t->selected];
+        label(TextFormat("%s di %s   Z Gioca",ranks[c.rank],suits[c.suit]),80,133,ivory);
+    } else label(TextFormat("Presa %d/20    X Esci",g->tricks+1),80,133,mint);
+}
+
+void drawTable(RenderTexture2D lcd, const Table *t)
+{
+    BeginTextureMode(lcd);
+    field();
+    if (t->mode == SELECT_OPPONENT) menu(t);
+    else if (t->mode == AT_TABLE) match(t);
+    else {
+        const Briscola *g = &t->game;
+        bool quit = t->mode == CONFIRM_EXIT;
+        int result = briscolaResult(g);
+        portrait(65,13,3,t->opponent,t);
+        label(quit ? "Lasci la partita?" : result == 0 ? "Hai vinto!" :
+              result == 1 ? "Hai perso!" : "Pareggio",80,59,gold);
+        label(TextFormat("Tu %d   %s %d",g->score[0],names[t->opponent],g->score[1]),80,76,ivory);
+        DrawRectangle(13,98,134,33,deep);
+        label(quit ? "Z Esci" : "Z Rivincita",80,102,ivory);
+        label(quit ? "X Continua" : "X Cambia avversario",80,116,mint);
+    }
+    EndTextureMode();
+}
