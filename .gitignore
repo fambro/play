@@ -1,0 +1,16 @@
+# Build native e web
+/build/
+*.o
+*.dSYM/
+
+# macOS
+.DS_Store
+._*
+
+# Backup e file temporanei di Vim
+*~
+*.swp
+*.swo
+
+# Appunti locali
+/Idea.md

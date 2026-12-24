@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PLAY</title>
+<style>
+body { margin:0; overflow:hidden; background:#242039 }
+canvas { display:block; width:100vw; height:100dvh; touch-action:none; user-select:none; -webkit-touch-callout:none }
+@media (pointer: coarse), (max-width: 600px) {
+    body { background:#eadfcd; --mobile:1;
+           padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+    canvas { position:fixed; inset:0 }
+}
+</style>
+<canvas id="canvas" aria-label="PLAY. Frecce per muoversi, Z per saltare, X per allungarsi."></canvas>
+<script>
+const surface = document.querySelector('canvas');
+var Module = {canvas: surface};
+const pointers = Module["activePointers"] = new Map();
+surface.onpointerdown = e => {
+    surface.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, e);
+};
+surface.onpointermove = e => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, e);
+};
+surface.onpointerup = surface.onpointercancel = surface.onlostpointercapture =
+    e => pointers.delete(e.pointerId);
+surface.oncontextmenu = e => e.preventDefault();
+window.addEventListener('blur', () => pointers.clear());
+</script>
+<script src="game.js"></script>
+</html>
