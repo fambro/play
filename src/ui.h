@@ -3,7 +3,7 @@
 
 #include "raylib.h"
 #include "game.h"
-#include "table.h"
+#include "piazza.h"
 
 typedef struct {
     Rectangle shell, screen;
@@ -18,6 +18,8 @@ int input(Layout l);
 
 void drawConsole(Layout l);
 void drawControls(Layout l, int keys);
+RenderTexture2D makeTree(void);
+void drawPiazza(RenderTexture2D lcd, Texture2D treeSprite, const Piazza *p);
 void drawTable(RenderTexture2D lcd, const Table *t);
 void drawGame(RenderTexture2D lcd, Player player);
 

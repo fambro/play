@@ -27,9 +27,10 @@ static void drawPair(Briscola *g)
     }
 }
 
-static Briscola deal(uint32_t seed, int starter)
+Briscola dealBriscola(uint32_t seed, int starter)
 {
     Briscola g = {0};
+    g.dealSeed = seed;
     g.remaining = 40;
     for (int i=0; i<40; i++) g.deck[i] = (Card){i/10,i%10};
     for (int i=39; i>0; i--) {
@@ -46,13 +47,13 @@ static Briscola deal(uint32_t seed, int starter)
 Briscola newBriscola(uint32_t seed)
 {
     int starter = pick(&seed,2);
-    return deal(seed,starter);
+    return dealBriscola(seed,starter);
 }
 
 bool briscolaRematch(Briscola *g, uint32_t seed)
 {
     if (g->tricks != 20) return false;
-    *g = deal(seed,1 - g->starter);
+    *g = dealBriscola(seed,1 - g->starter);
     return true;
 }
 
@@ -60,6 +61,7 @@ bool playCard(Briscola *g, int player, int index)
 {
     if (g->played == 2 || player != (g->leader ^ g->played)) return false;
     if (index < 0 || index >= g->count[player]) return false;
+    g->moves[2*g->tricks+g->played] = (char)('0'+index);
     Card *hand = g->hand[player];
     g->table[g->played++] = hand[index];
     g->count[player]--;

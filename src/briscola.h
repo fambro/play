@@ -12,6 +12,8 @@ typedef struct { Suit suit; Rank rank; } Card;
 enum { BRISCOLA_PLAYING = -2, BRISCOLA_DRAW = -1 }; // Otherwise winner 0 or 1.
 
 typedef struct {
+    uint32_t dealSeed;
+    char moves[41]; // Hand indices in play order, encoded as digits for replay.
     Card deck[40]; // Draw from remaining-1. deck[0] is the exposed trump.
     int remaining;
     Card hand[2][3];
@@ -23,6 +25,7 @@ typedef struct {
 } Briscola;
 
 // Reusing a seed reproduces the deal. Supply a fresh seed for a new shuffle.
+Briscola dealBriscola(uint32_t seed, int starter);
 Briscola newBriscola(uint32_t seed);
 bool briscolaRematch(Briscola *game, uint32_t seed);
 int cardPoints(Card card);

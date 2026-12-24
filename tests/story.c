@@ -1,0 +1,250 @@
+#include "../src/save.h"
+#include "../src/dialogue.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static void tap(Piazza *p,int key)
+{
+    updatePiazza(p,key,0,42);
+    updatePiazza(p,0,0,42);
+}
+
+static void resume(Piazza *p)
+{
+    char data[SAVE_SIZE];
+    encodeGame(p,data);
+    Piazza restored;
+    assert(decodeGame(&restored,data));
+    if (p->table.mode!=SELECT_OPPONENT) {
+        data[strlen(data)-1]=0;
+        assert(!decodeGame(&restored,data));
+    }
+    assert(p->stage==restored.stage && p->wins==restored.wins && p->page==restored.page);
+    assert(p->x==restored.x && p->y==restored.y);
+    Table *a=&p->table, *b=&restored.table;
+    assert(a->mode==b->mode);
+    if (a->mode!=SELECT_OPPONENT) {
+        assert(a->opponent==b->opponent && a->selected==b->selected);
+        assert(a->wag==b->wag && a->growl==b->growl && a->scratch==b->scratch);
+        assert(a->game.leader==b->game.leader);
+        assert(a->game.remaining==b->game.remaining);
+        for (int i=0;i<2;i++) {
+            assert(a->game.score[i]==b->game.score[i]);
+            assert(a->game.count[i]==b->game.count[i]);
+            for (int j=0;j<a->game.count[i];j++) {
+                Card c=a->game.hand[i][j], d=b->game.hand[i][j];
+                assert(c.rank==d.rank && c.suit==d.suit);
+            }
+        }
+        assert(!memcmp(a->game.taken,b->game.taken,sizeof a->game.taken));
+    }
+    *p=restored;
+}
+
+static Piazza visit(int npc)
+{
+    Piazza p=newPiazza();
+    tap(&p,BUTTON_X);
+    p.stage=READY;
+    p.x=people[npc].x-16;
+    p.y=people[npc].y;
+    tap(&p,BUTTON_Z);
+    assert(p.nearby==npc && p.page==1);
+    return p;
+}
+
+static void conversations(void)
+{
+    for (int i=0;i<3;i++) {
+        Piazza p=visit(i);
+        const Line *before=dialogueLine(i,0,1);
+        assert(before && before!=dialogueLine(i,1u<<i,1));
+        for (int won=0;won<2;won++) {
+            p.wins=won<<i;
+            if (!p.page) tap(&p,BUTTON_Z);
+            for (int n=1;n<=3;n++) {
+                assert(p.page==n && dialogueLine(i,p.wins,n));
+                resume(&p);
+                tap(&p,BUTTON_Z);
+            }
+            assert(!p.page);
+        }
+        tap(&p,BUTTON_Z);
+        tap(&p,BUTTON_X);
+        assert(!p.page && p.table.mode==SELECT_OPPONENT);
+    }
+}
+
+static void games(void)
+{
+    for (int i=0;i<3;i++) {
+        Piazza p=visit(i);
+        tap(&p,BUTTON_X);
+        tap(&p,BUTTON_X);
+        unsigned wins=0;
+        for (int round=0;round<2;round++) {
+            Briscola *g=&p.table.game;
+            for (int trick=0;trick<20;trick++) {
+                for (int k=0;k<2;k++) {
+                    if ((g->leader ^ g->played)==1) updatePiazza(&p,0,1,1);
+                    else {
+                        tap(&p,LEFT);
+                        resume(&p);
+                        tap(&p,BUTTON_Z);
+                    }
+                    assert(g->played==k+1);
+                    resume(&p);
+                }
+                tap(&p,BUTTON_Z);
+                resume(&p);
+            }
+            assert(p.table.mode==RESULT);
+            if (g->score[0]>60) wins |= 1u<<i;
+            assert(p.wins==wins);
+            tap(&p,round ? BUTTON_X : BUTTON_Z);
+            resume(&p);
+        }
+        assert(p.table.mode==SELECT_OPPONENT);
+    }
+}
+
+static void walk(Piazza *p,int key,int frames)
+{
+    for (int i=0;i<frames;i++) updatePiazza(p,key,1.0f/60,0);
+    tap(p,0);
+}
+
+static void adventure(void)
+{
+    Piazza p=newPiazza();
+    for (int i=1;i<=3;i++) {
+        assert(p.stage==INTRO && p.page==i);
+        resume(&p);
+        tap(&p,BUTTON_Z);
+    }
+    walk(&p,RIGHT,180);
+    walk(&p,UP,60);
+    assert(p.nearby==BAR);
+    tap(&p,BUTTON_Z);
+    assert(p.stage==SEARCH && p.page==1);
+    tap(&p,BUTTON_X);
+    walk(&p,DOWN,55);
+    walk(&p,LEFT,145);
+    assert(p.nearby==DOG);
+    tap(&p,BUTTON_X);
+    assert(p.page && p.table.mode==SELECT_OPPONENT);
+    tap(&p,BUTTON_X);
+    walk(&p,LEFT,81);
+    assert(p.nearby==BIKE);
+    walk(&p,BUTTON_Z,60);
+    assert(p.stage==FIRST_RING && p.page==1);
+    resume(&p);
+    tap(&p,BUTTON_Z);
+
+    assert(p.stage==READY);
+    resume(&p);
+    tap(&p,BUTTON_X);
+    walk(&p,RIGHT,81);
+    assert(p.nearby==DOG);
+    // Play full matches through the input layer, using the dog's policy on both sides.
+    for (unsigned seed=1;seed<=32 && !bagAvailable(&p);seed++) {
+        updatePiazza(&p,BUTTON_X,0,seed);
+        tap(&p,0);
+        assert(p.table.mode==AT_TABLE);
+        for (int i=0;i<20;i++) {
+            Briscola *g=&p.table.game;
+            for (int j=0;j<2;j++) {
+                if (g->leader ^ g->played) updatePiazza(&p,0,1,seed);
+                else {
+                    int choice=chooseCard(g,DOG);
+                    for (int k=0;k<choice;k++) tap(&p,RIGHT);
+                    tap(&p,BUTTON_Z);
+                }
+            }
+            tap(&p,BUTTON_Z);
+        }
+        assert(p.table.mode==RESULT);
+        assert(bagAvailable(&p)==(p.table.game.score[0]>60));
+        tap(&p,BUTTON_X);
+    }
+    assert(bagAvailable(&p));
+    resume(&p);
+    tap(&p,BUTTON_Z);
+    assert(p.stage==CARRYING && !bagAvailable(&p));
+    resume(&p);
+    tap(&p,BUTTON_X);
+    walk(&p,RIGHT,145);
+    walk(&p,UP,55);
+    assert(p.nearby==BAR);
+    tap(&p,BUTTON_Z);
+    for (int i=1;i<=7;i++) {
+        assert(p.stage==ENDING && p.page==i);
+        resume(&p);
+        tap(&p,BUTTON_Z);
+    }
+    assert(p.stage==FINISHED);
+    resume(&p);
+    tap(&p,BUTTON_Z);
+    assert(p.stage==ENDING);
+    tap(&p,BUTTON_X);
+    tap(&p,BUTTON_X);
+    tap(&p,BUTTON_Z);
+    assert(p.stage==INTRO && !p.wins);
+    assert(decodeGame(&p,"PLAY1 148 225 68 112 8 0 0") && p.stage==INTRO);
+    assert(decodeGame(&p,"PLAY1 148 225 68 112 8 4 0") && bagAvailable(&p));
+    assert(decodeGame(&p,"PLAY1 181 225 68 112 2 0 0 2 1529093356 0 0 0 .01!"));
+    assert(p.stage==READY && p.table.game.played==2);
+    resume(&p);
+    puts("OK: introduction, bell, dog challenge, pickup, bar, ending, restart and PLAY1 saves");
+}
+
+int main(void)
+{
+    adventure();
+    conversations();
+    games();
+    const char *path="build/story-test.save";
+    Save save;
+    Piazza p=visit(DOG), q;
+    p.wins=3;
+    tap(&p,BUTTON_Z);
+    save=(Save){0};
+    autosave(&save,&p,path,0,false);
+    assert(!save.failed);
+    loadGame(&save,&q,path);
+    assert(!save.failed && q.page==2 && q.wins==3 && q.nearby==DOG);
+    tap(&q,BUTTON_X);
+    updatePiazza(&q,LEFT,.25f,0);
+    tap(&q,BUTTON_X);
+    assert(q.restart);
+    tap(&q,BUTTON_X);
+    assert(!q.restart && q.wins==3);
+    tap(&q,BUTTON_X);
+    tap(&q,BUTTON_Z);
+    autosave(&save,&q,path,0,false);
+    loadGame(&save,&p,path);
+    assert(!save.failed && !p.wins && p.stage==INTRO && p.page==1 && p.x==MONUMENT_X);
+    assert(!decodeGame(&p,"PLAY1 nan 0 0 0 8 0 0"));
+    assert(!decodeGame(&p,"PLAY2 invalid"));
+    assert(!decodeGame(&p,"PLAY1 148 225 68 112 8 0 3"));
+    FILE *f=fopen(path,"wb");
+    assert(f && fputs("PLAY2 unknown",f)>=0 && fclose(f)==0);
+    loadGame(&save,&p,path);
+    assert(save.unreadable);
+    autosave(&save,&p,path,3,true);
+    loadGame(&save,&q,path);
+    assert(save.unreadable);
+    tap(&q,BUTTON_X);
+    tap(&q,BUTTON_X);
+    updatePiazza(&q,BUTTON_Z,0,42);
+    autosave(&save,&q,path,0,false);
+    loadGame(&save,&q,path);
+    assert(!save.unreadable && !save.failed && q.wins==0);
+    assert(remove(path)==0);
+    loadGame(&save,&p,path);
+    assert(!save.failed && p.x==MONUMENT_X);
+    autosave(&save,&p,"build/story-test.save/missing",0,false);
+    assert(save.failed);
+    puts("OK: dialogue branches, replay, rematches, autosave, reset, invalid data and I/O errors");
+}

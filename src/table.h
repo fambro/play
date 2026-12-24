@@ -12,5 +12,7 @@ typedef struct {
     bool wag, scratch, growl;
 } Table;
 
+void tableSignals(Table *t);
+Table startTable(Strategy opponent, uint32_t seed);
 void updateTable(Table *t, int keys, float dt, uint32_t seed);
 #endif

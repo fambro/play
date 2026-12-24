@@ -4,7 +4,8 @@ OUT = build/$(VERSION)
 WEB_DIR = $(OUT)/web
 MONITOR = -DPLAY_MONITOR src/monitor.c
 CARDS = src/briscola.c src/strategy.c src/table.c
-SOURCES = src/console.c src/controls.c src/table_view.c $(CARDS)
+WORLD = src/piazza.c src/dialogue.c src/save.c $(CARDS)
+SOURCES = $(WORLD) src/piazza_view.c src/console.c src/controls.c src/table_view.c
 MODULES = rcore rshapes rtextures rtext
 OBJECTS = $(addprefix $(OUT)/,$(addsuffix .o,$(MODULES) rglfw))
 FLAGS = -O2 -I$(R) -D_DEFAULT_SOURCE
@@ -17,7 +18,7 @@ else
 LIBS = -lGL -lm -lpthread -ldl -lX11
 endif
 
-.PHONY: all run dev web web-dev serve serve-dev test test-briscola clean
+.PHONY: all run dev web web-dev serve serve-dev test test-story test-briscola clean
 all: $(OUT)/play
 
 vendor/raylib-6.2/src/raylib.h:
@@ -66,7 +67,14 @@ test-briscola:
 	$(CC) -std=c99 -Wall -Wextra -pedantic tests/table.c $(CARDS) -o $(OUT)/test-table
 	./$(OUT)/test-table
 
-test: test-briscola $(OBJECTS)
+test-story:
+	@mkdir -p $(OUT)
+	$(CC) -std=c99 -Wall -Wextra -pedantic tests/piazza.c $(WORLD) -lm -o $(OUT)/test-piazza
+	./$(OUT)/test-piazza
+	$(CC) -std=c99 -Wall -Wextra -pedantic tests/story.c $(WORLD) -lm -o $(OUT)/test-story
+	./$(OUT)/test-story
+
+test: test-briscola test-story $(OBJECTS)
 	@mkdir -p $(OUT)
 	$(CC) $(DESKTOP) -Wall -Wextra tests/game.c src/game.c src/scene.c $(SOURCES) $(OBJECTS) $(LIBS) -o $(OUT)/test
 	./$(OUT)/test

@@ -181,7 +181,7 @@ void drawTable(RenderTexture2D lcd, const Table *t)
         label(TextFormat("Tu %d   %s %d",g->score[0],names[t->opponent],g->score[1]),80,76,ivory);
         DrawRectangle(13,98,134,33,deep);
         label(quit ? "Z Esci" : "Z Rivincita",80,102,ivory);
-        label(quit ? "X Continua" : "X Cambia avversario",80,116,mint);
+        label(quit ? "X Continua" : "X Torna alla mappa",80,116,mint);
     }
     EndTextureMode();
 }

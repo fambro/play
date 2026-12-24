@@ -1,7 +1,7 @@
 #include "table.h"
 #include "game.h"
 
-static void signals(Table *t)
+void tableSignals(Table *t)
 {
     Briscola *g = &t->game;
     t->wag = t->scratch = t->growl = false;
@@ -14,6 +14,13 @@ static void signals(Table *t)
         if (g->played == 1 && g->leader == 0 && beats(c,g->table[0],trump))
             t->growl = true;
     }
+}
+
+Table startTable(Strategy opponent, uint32_t seed)
+{
+    Table t = {.mode=AT_TABLE, .opponent=opponent, .game=newBriscola(seed), .delay=.7f};
+    tableSignals(&t);
+    return t;
 }
 
 void updateTable(Table *t, int keys, float dt, uint32_t seed)
@@ -36,8 +43,12 @@ void updateTable(Table *t, int keys, float dt, uint32_t seed)
             return;
         }
         if (!(press & BUTTON_Z)) return;
-        if (t->mode == RESULT) briscolaRematch(g,seed);
-        else *g = newBriscola(seed);
+        if (t->mode == SELECT_OPPONENT) {
+            *t = startTable(t->opponent,seed);
+            t->previous = keys;
+            return;
+        }
+        briscolaRematch(g,seed);
         t->mode = AT_TABLE;
         t->selected = 0;
         t->delay = .7f;
@@ -61,5 +72,5 @@ void updateTable(Table *t, int keys, float dt, uint32_t seed)
         playCard(g,0,t->selected);
         t->delay = .85f;
     }
-    signals(t);
+    tableSignals(t);
 }

@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "save.h"
 #ifdef PLAY_MONITOR
 #include "monitor.h"
 #endif
@@ -17,8 +18,10 @@ EM_JS(int, mobileInsets, (float *insets), {
 });
 #endif
 
-static RenderTexture2D lcd;
-static Table table = {.opponent = DOG};
+static RenderTexture2D lcd, treeSprite;
+static Piazza piazza;
+static Save save;
+static const char savePath[]="gblike.save";
 
 static void frame(void)
 {
@@ -35,16 +38,21 @@ static void frame(void)
 #endif
     }
     int keys = input(l);
-    uint32_t seed = 0;
-    if ((table.mode == SELECT_OPPONENT || table.mode == RESULT) && (keys & BUTTON_Z))
-        seed = GetRandomValue(0,0x7ffffffe);
-    updateTable(&table,keys,fminf(GetFrameTime(),0.05f),seed);
-    drawTable(lcd,&table);
+    uint32_t seed = keys & (BUTTON_X|BUTTON_Z) ? GetRandomValue(0,0x7ffffffe) : 0;
+    float dt=fminf(GetFrameTime(),0.05f);
+    updatePiazza(&piazza,keys,dt,seed);
+    autosave(&save,&piazza,savePath,dt,false);
+    if (piazza.table.mode == SELECT_OPPONENT) drawPiazza(lcd,treeSprite.texture,&piazza);
+    else drawTable(lcd,&piazza.table);
 
     BeginDrawing();
     drawConsole(l);
     DrawTexturePro(lcd.texture,(Rectangle){0,0,WIDTH,-HEIGHT},l.screen,(Vector2){0},0,WHITE);
     drawControls(l,keys);
+    if (save.failed || save.unreadable) {
+        DrawRectangle(l.screen.x,l.screen.y,l.screen.width,15,MAROON);
+        DrawText(save.unreadable ? "Dati illeggibili: X per azzerare" : "Salvataggio non riuscito",l.screen.x+3,l.screen.y+2,10,WHITE);
+    }
     EndDrawing();
 #ifdef PLAY_MONITOR
     monitorFrame(GetTime());
@@ -59,6 +67,8 @@ int main(void)
 #else
     InitWindow(500,780,"PLAY");
 #endif
+    loadGame(&save,&piazza,savePath);
+    treeSprite = makeTree();
     lcd = LoadRenderTexture(WIDTH,HEIGHT);
     SetTextureFilter(lcd.texture,TEXTURE_FILTER_POINT);
 #ifdef PLATFORM_WEB
@@ -66,6 +76,8 @@ int main(void)
 #else
     SetTargetFPS(60);
     while (!WindowShouldClose()) frame();
+    autosave(&save,&piazza,savePath,0,true);
+    UnloadRenderTexture(treeSprite);
     UnloadRenderTexture(lcd);
     CloseWindow();
 #endif

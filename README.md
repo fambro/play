@@ -2,19 +2,45 @@
 
 A game prototype built for fun in C99 with raylib.
 
+## La partita
+
+Your dog has taken the board game. Five friends are waiting at Bar Gigi.
+Use Z to interact with the bicycle, pick up the bag and enter the bar.
+Look at the prompt next to each character to see when a challenge is
+available. The boy and father offer optional matches and clues.
+At the end, Z replays the final conversation and X opens the restart prompt.
+
 ## Briscola
 
-Pick an opponent with the arrows and press Z to start. Use left/right to
+Explore the park with the arrows. The boy and the dog are near the monument.
+Follow the BAR sign east across the road to find the father at Bar Gigi.
+Press Z to talk or X to start an available challenge. Use left/right to
 choose a card, Z to play it, then Z again to collect the trick. The exposed
 trump is on the left of the table beside the deck. The opponent plays in
 the middle-left slot and you play in the middle-right slot. X opens the exit
-prompt. After 20 tricks press Z for a rematch or X to change opponents.
+prompt. After 20 tricks press Z for a rematch or X to return to the map.
 The on-screen controls also accept clicks and taps.
+
+## Dialogue and autosave
+
+Press Z to advance a conversation or X to leave it. Speak to an opponent
+again after beating them to hear their new lines. Away from the characters,
+press X to restart, then Z to erase progress or X to cancel.
+
+The game resumes automatically from one slot, including puzzle progress
+and the ending. Older PLAY1 saves are upgraded when loaded. Desktop builds write
+`gblike.save` in the working directory via a temporary file and rename.
+Walking is saved every half second, on stopping and on normal exit.
+The web build uses the same key in localStorage, scoped to the current
+browser and origin (including the port). Changes to dialogue, victories
+and card play are saved immediately. Restart and exit prompts are temporary.
+An unreadable save is preserved until you explicitly restart.
 
 ## Getting started
 
 - `make run` builds and launches the desktop version.
 - `make test-briscola` checks the two-player Briscola rules and compares the three opponents with a C99 compiler only. Each pair plays the same 1,000 deals twice, swapping seats. Results are reported from the first opponent’s perspective.
+- `make test-story` runs the full adventure, map, dialogue, replay and save tests without raylib.
 - `make test` also checks movement, jumping, stretching, screen boundaries, and control layout without opening a window.
 - `make web` generates HTML, JavaScript, and WebAssembly files in `build/6.2/web/`. It requires Emscripten with `emcc` on your `PATH`.
 - `make serve` builds the web version and uses Python 3 to serve the game at [localhost](http://localhost:8000).
