@@ -23,15 +23,15 @@ EM_JS(int, readPointers, (float *xy), {
 Rectangle abilityRect(Layout l, unsigned power)
 {
     float s=l.scale;
-    return (Rectangle){l.screen.x+(power==CHANGE_SUIT ? -12 : 130)*s,
-                       powerPosition(l).y-24*s,134*s,48*s};
+    return (Rectangle){l.screen.x+(power==CHANGE_SUIT ? 20 : 166)*s,
+                       l.screen.y+332*s,134*s,48*s};
 }
 
 int hit(Layout l, Vector2 p)
 {
     if (CheckCollisionPointCircle(p,powerPosition(l),28*l.scale)) return POWER;
     if (CheckCollisionPointRec(p,abilityRect(l,CHANGE_SUIT))) return BUTTON_C;
-    if (CheckCollisionPointRec(p,abilityRect(l,BLOCK_BITE))) return BUTTON_O;
+    if (CheckCollisionPointRec(p,abilityRect(l,NON_VALE))) return BUTTON_N;
     float dx = (p.x-l.pad.x)/l.scale, dy = (p.y-l.pad.y)/l.scale;
     if (fabsf(dx) < 90 && fabsf(dy) < 90) {
         int keys = 0;
@@ -48,7 +48,7 @@ int input(Layout l)
 {
     int keys = IsKeyDown(KEY_P) ? POWER : 0;
     if (IsKeyDown(KEY_C)) keys |= BUTTON_C;
-    if (IsKeyDown(KEY_O)) keys |= BUTTON_O;
+    if (IsKeyDown(KEY_N)) keys |= BUTTON_N;
     const int codes[] = {KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_Z,KEY_X};
     for (int i=0; i<6; i++) if (IsKeyDown(codes[i])) keys |= 1<<i;
 #ifdef PLATFORM_WEB
@@ -83,10 +83,10 @@ static void abilityButton(Layout l,unsigned power,bool active)
     Color fg=active ? ink : RGB(0x675e70);
     Vector2 center={r.x+21*s,r.y+22*s};
     DrawCircleV(center,14*s,fg);
-    const char *key=change ? "C" : "O";
+    const char *key=change ? "C" : "N";
     int size=18*s;
     DrawText(key,center.x-MeasureText(key,size)/2,center.y-size/2,size,ivory);
-    const char *name=change ? "Cambio seme" : "Osso buco";
+    const char *name=change ? "Cambio seme" : "Non vale!";
     size=15*s;
     while (size>10 && MeasureText(name,size)>91*s) size--;
     DrawText(name,r.x+39*s,r.y+(r.height-size)/2,size,fg);
@@ -100,7 +100,7 @@ void drawControls(Layout l, int keys, unsigned owned, unsigned active, unsigned 
             r.width+6*l.scale,r.height+6*l.scale},.52f,8,ivory);
     }
     if (owned & CHANGE_SUIT) abilityButton(l,CHANGE_SUIT,active & CHANGE_SUIT);
-    if (owned & BLOCK_BITE) abilityButton(l,BLOCK_BITE,active & BLOCK_BITE);
+    if (owned & NON_VALE) abilityButton(l,NON_VALE,active & NON_VALE);
     float s = l.scale;
     Vector2 power=powerPosition(l);
     DrawCircleV(power,23*s,rim);

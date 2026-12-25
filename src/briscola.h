@@ -34,7 +34,7 @@ int briscolaResult(const Briscola *game);
 
 // Invalid actions leave the game unchanged. Collect only after both plays.
 bool playCard(Briscola *game, int player, int index);
-bool collectWithSuit(Briscola *game, Suit replySuit);
+bool collectFor(Briscola *game, int winner);
 bool collectTrick(Briscola *game);
 
 #endif

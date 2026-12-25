@@ -27,6 +27,7 @@ static void resume(Piazza *p)
     if (a->mode!=SELECT_OPPONENT) {
         assert(a->opponent==b->opponent && a->selected==b->selected);
         assert(a->wag==b->wag && a->growl==b->growl && a->scratch==b->scratch);
+        assert(a->fatherAt==b->fatherAt && a->trumpAt==b->trumpAt);
         assert(a->eliaAt==b->eliaAt && a->changedAt==b->changedAt && a->blockedAt==b->blockedAt);
         assert(a->bites==b->bites && a->classic==b->classic);
         assert(activePowers(a)==activePowers(b) && tableResult(a)==tableResult(b));
@@ -105,7 +106,7 @@ static void games(void)
                     assert(g->played==k+1);
                     resume(&p);
                 }
-                if (p.table.mode==ELIA_DEMO) tap(&p,BUTTON_Z);
+                if (p.table.mode==ELIA_DEMO || p.table.mode==FATHER_DEMO) tap(&p,BUTTON_Z);
                 tap(&p,BUTTON_Z);
                 resume(&p);
             }
@@ -247,14 +248,20 @@ static void abilityReplay(void)
         Table *t=&p.table;
         while (t->mode==AT_TABLE) {
             Briscola *g=&t->game;
-            if (activePowers(t)==BLOCK_BITE) {
-                tap(&p,BUTTON_O);
-                assert(t->hintsSeen & BLOCK_BITE);
+            if (activePowers(t)==NON_VALE) {
+                tap(&p,BUTTON_N);
+                if (t->mode==CHOOSE_TRUMP) {
+                    resume(&p);
+                    tap(&p,RIGHT);
+                    resume(&p);
+                    tap(&p,BUTTON_Z);
+                }
+                assert(t->hintsSeen & NON_VALE);
                 resume(&p);
             } else if (activePowers(t)==CHANGE_SUIT) {
                 tap(&p,BUTTON_C);
                 assert(t->hintsSeen & CHANGE_SUIT);
-                if (t->blockedAt) after=true;
+                if (t->blockedAt || t->trumpAt) after=true;
                 else before=true;
                 resume(&p);
             } else if (g->played==2) {
@@ -265,7 +272,7 @@ static void abilityReplay(void)
         }
         assert(t->mode==RESULT);
         tap(&p,BUTTON_Z);
-        assert(!t->blockedAt && !t->changedAt && !t->bites);
+        assert(!t->blockedAt && !t->trumpAt && !t->changedAt && !t->bites);
     }
     assert(after && before);
     Piazza p;
@@ -298,7 +305,7 @@ static void lessons(void)
                     t->selected=chooseCard(g,FATHER);
                     tap(&p,activePowers(t)==CHANGE_SUIT ? BUTTON_C : BUTTON_Z);
                 }
-                if (t->mode==ELIA_DEMO) {
+                if (t->mode==ELIA_DEMO || t->mode==FATHER_DEMO) {
                     demos++;
                     resume(&p);
                     tap(&p,BUTTON_Z);
@@ -318,13 +325,22 @@ static void lessons(void)
             tap(&p,BUTTON_X);
             resume(&p);
         }
-        assert(wins==2 && (npc!=ELIA || demos));
+        assert(wins==2 && demos);
     }
     Piazza p;
     assert(decodeGame(&p,"PLAY4 3 181 225 68 112 2 3 0 0 0 0 2 1529093356 0 0 0 .01!"));
     assert(!p.table.hintsSeen);
     resume(&p);
-    puts("OK: challenge, demo, first unlock only, saved lessons and PLAY4 migration");
+    assert(decodeGame(&p,"PLAY5 3 181 225 68 112 2 3 0 3 0 1 0 0 0 2 1529093356 0 0 0 .01!"));
+    assert(p.table.hintsSeen==CHANGE_SUIT && p.wins==BOTH);
+    resume(&p);
+    p=visit(DOG);
+    assert(!storyLine(&p,4));
+    p.wins=NON_VALE;
+    assert(strstr(storyLine(&p,4)->first,"Non vale!"));
+    p.page=4;
+    resume(&p);
+    puts("OK: challenge, demo, first unlock only, saved lessons and PLAY4/5 migration");
 }
 
 int main(void)

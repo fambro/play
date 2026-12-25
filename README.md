@@ -41,17 +41,23 @@ before the rematch menu. Z advances these pages. The first time a power is
 available, its button flashes until you use it or play normally. Autosave
 keeps tutorial progress, including the current page, across sessions.
 
-Beating Elia and his father unlocks two console buttons. Each lights up only
+Beating Elia and his father unlocks two buttons below the screen. Each lights up only
 when usable. Click, tap or press the corresponding key once per match.
 
 - **C · Cambio seme** plays the selected losing reply as trump if the lead
   is off-trump and the trick totals at least 10 points. The original suit
   remains in card memory.
-- **O · Osso buco** cancels a pending dog bonus before Z collects the trick.
-  The dog still takes the cards and leads next.
+- **N · Non vale!** stops a trump played against your off-trump lead,
+  including Elia’s Cambio seme. You take the trick. Alternatively, cancel
+  a pending bite bonus and let the dog keep the cards. Press N before
+  collecting. When both options apply, use the arrows and Z to choose
+  or X to cancel. Stopping a trump leaves that bite available to the dog.
+
+The father uses Non vale! on the first trump that cuts his off-trump lead
+on a trick worth at least four points. The player has no point threshold.
 
 With both unlocked, using Cambio seme also cancels one dog bonus, past or
-future. It leaves the manual Osso buco available. Rematches refresh both.
+future. It leaves the manual Non vale! available. Rematches refresh both.
 Matches already in progress in PLAY1–PLAY3 saves finish under classic rules.
 
 ## Dialogue and autosave

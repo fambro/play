@@ -71,15 +71,15 @@ bool playCard(Briscola *g, int player, int index)
 
 bool collectTrick(Briscola *g)
 {
-    return g->played==2 && collectWithSuit(g,g->table[1].suit);
+    if (g->played!=2) return false;
+    return collectFor(g,g->leader ^ beats(g->table[1],g->table[0],g->deck[0].suit));
 }
 
-bool collectWithSuit(Briscola *g, Suit replySuit)
+bool collectFor(Briscola *g, int winner)
 {
-    if (g->played != 2) return false;
-    Card a = g->table[0], b = g->table[1];
-    Card effective={replySuit,b.rank};
-    if (beats(effective,a,g->deck[0].suit)) g->leader = 1 - g->leader;
+    if (g->played!=2 || (winner!=0 && winner!=1)) return false;
+    Card a=g->table[0], b=g->table[1];
+    g->leader=winner;
     g->score[g->leader] += cardPoints(a) + cardPoints(b);
     g->taken[a.suit][a.rank] = g->taken[b.suit][b.rank] = true;
     g->tricks++;

@@ -12,14 +12,14 @@ Layout layout(float w, float h, const float *insets)
         h -= top + insets[3];
     }
     bool wide = w > h * 1.25f;
-    float bw = wide ? 800 : 432, bh = wide ? 448 : 720;
+    float bw = wide ? 800 : 432, bh = wide ? 496 : 720;
     if (insets) {
         // Leave room for the speaker below the controls.
-        float s = fminf(1, fminf(w/bw, h/(wide ? 448 : 680)));
+        float s = fminf(1, fminf(w/bw, h/bh));
         float cx = left + w/2;
         float cy = top + h - (wide ? 132 : 136)*s;
         // Reserve the strip above the bezel for the power button.
-        float screenCenter = wide ? top+h/2+24*s : fmaxf(top+244*s,(top+cy-90*s)/2);
+        float screenCenter = wide ? top+h/2-4*s : fmaxf(top+244*s,(top+cy-150*s)/2);
         float edge = bw*s/2;
         return (Layout){
             {left,top,w,h}, {cx-160*s,screenCenter-144*s,320*s,288*s},
@@ -28,7 +28,7 @@ Layout layout(float w, float h, const float *insets)
     }
     float s = fminf(1, fminf(w/(bw+16), h/(bh+28)));
     float x = (w-bw*s)/2, y = (h-bh*s)/2-4*s;
-    float cy = y + (wide ? 232 : 554)*s;
+    float cy = y + (wide ? 248 : 580)*s;
     return (Layout){
         {x,y,bw*s,bh*s}, {x+(bw/2-160)*s,y+100*s,320*s,288*s},
         {x+100*s,cy}, {x+(bw-144)*s,cy+22*s}, {x+(bw-62)*s,cy-22*s}, s,false

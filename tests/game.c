@@ -5,12 +5,18 @@
 
 static void checkPowers(Layout l)
 {
-    Rectangle c=abilityRect(l,CHANGE_SUIT),o=abilityRect(l,BLOCK_BITE);
+    Rectangle c=abilityRect(l,CHANGE_SUIT),o=abilityRect(l,NON_VALE);
     assert(!CheckCollisionRecs(c,o));
     assert(!CheckCollisionCircleRec(powerPosition(l),28*l.scale,o));
-    assert(c.x>=l.shell.x && c.y>=l.shell.y && c.y+c.height<=l.screen.y-29*l.scale);
+    assert(c.x>=l.shell.x && o.x+o.width<=l.shell.x+l.shell.width);
+    assert(c.y==o.y && c.y>=l.screen.y+328*l.scale);
+    assert(c.y+c.height<=l.shell.y+l.shell.height);
+    assert(!CheckCollisionRecs(c,(Rectangle){l.pad.x-90*l.scale,l.pad.y-90*l.scale,
+                                            180*l.scale,180*l.scale}));
+    assert(!CheckCollisionCircleRec(l.x,47*l.scale,o));
+    assert(!CheckCollisionCircleRec(l.z,47*l.scale,o));
     assert(hit(l,(Vector2){c.x+c.width/2,c.y+c.height/2})==BUTTON_C);
-    assert(hit(l,(Vector2){o.x+o.width/2,o.y+o.height/2})==BUTTON_O);
+    assert(hit(l,(Vector2){o.x+o.width/2,o.y+o.height/2})==BUTTON_N);
 }
 
 static void checkLayout(int w, int h)

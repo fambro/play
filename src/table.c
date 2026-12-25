@@ -34,7 +34,8 @@ Trick previewTrick(const Table *t)
     if (g->played!=2) return (Trick){.winner=-1};
     Card a=g->table[0], b=g->table[1];
     if (changedThisTrick(t)) b.suit=g->deck[0].suit;
-    int winner=g->leader ^ beats(b,a,g->deck[0].suit);
+    bool stopped=t->fatherAt==g->tricks+1 || t->trumpAt==g->tricks+1;
+    int winner=stopped ? g->leader : g->leader ^ beats(b,a,g->deck[0].suit);
     int points=cardPoints(a)+cardPoints(b);
     return (Trick){winner,points,!t->classic && t->opponent==DOG &&
                     winner==1 && points>=4 && t->bites<MAX_BITES};
@@ -71,14 +72,43 @@ bool eliaChangeSuit(Table *t, int index)
     return true;
 }
 
+// A trump can only be stopped when it cuts an off-trump lead.
+static bool canStopTrump(const Table *t, int player)
+{
+    const Briscola *g=&t->game;
+    return !t->classic && g->played==2 && g->leader==player &&
+           g->table[0].suit!=g->deck[0].suit &&
+           (changedThisTrick(t) || g->table[1].suit==g->deck[0].suit);
+}
+
+unsigned blockOptions(const Table *t)
+{
+    if (t->mode!=AT_TABLE || !(t->powers & NON_VALE) || t->blockedAt || t->trumpAt) return 0;
+    unsigned options=canStopTrump(t,0) ? STOP_TRUMP : 0;
+    if (previewTrick(t).bite && biteBonus(t,t->bites+1)>biteBonus(t,t->bites))
+        options|=STOP_BITE;
+    return options;
+}
+
+bool blockTrump(Table *t, int player)
+{
+    if (player==0) {
+        if (!(blockOptions(t)&STOP_TRUMP)) return false;
+        t->trumpAt=t->game.tricks+1;
+    } else {
+        if (player!=1 || t->mode!=AT_TABLE || t->opponent!=FATHER || t->fatherAt ||
+            !canStopTrump(t,1) || previewTrick(t).points<4) return false;
+        t->fatherAt=t->game.tricks+1;
+    }
+    return true;
+}
+
 unsigned activePowers(const Table *t)
 {
     if (t->mode!=AT_TABLE || t->classic) return 0;
     if ((t->powers & CHANGE_SUIT) && !t->changedAt && canChange(&t->game,0,t->selected))
         return CHANGE_SUIT;
-    if ((t->powers & BLOCK_BITE) && !t->blockedAt && previewTrick(t).bite &&
-        biteBonus(t,t->bites+1)>biteBonus(t,t->bites)) return BLOCK_BITE;
-    return 0;
+    return blockOptions(t) ? NON_VALE : 0;
 }
 
 bool changeSuit(Table *t)
@@ -91,7 +121,7 @@ bool changeSuit(Table *t)
 
 bool blockBite(Table *t)
 {
-    if (!(activePowers(t)&BLOCK_BITE)) return false;
+    if (!(blockOptions(t)&STOP_BITE)) return false;
     t->blockedAt=t->game.tricks+1;
     return true;
 }
@@ -101,8 +131,7 @@ bool takeTrick(Table *t)
     Briscola *g=&t->game;
     if (g->played!=2) return false;
     Trick trick=previewTrick(t);
-    Suit suit=changedThisTrick(t) ? g->deck[0].suit : g->table[1].suit;
-    if (!collectWithSuit(g,suit)) return false;
+    if (!collectFor(g,trick.winner)) return false;
     t->bites+=trick.bite;
     return true;
 }
@@ -112,14 +141,25 @@ void updateTable(Table *t, int keys, float dt, uint32_t seed)
     int press = keys & ~t->previous;
     t->previous = keys;
     t->time += dt;
+    if (t->mode==CHOOSE_TRUMP || t->mode==CHOOSE_BITE) {
+        TableMode choice=t->mode;
+        if (press & BUTTON_X) t->mode=AT_TABLE;
+        else if (press & BUTTON_Z) {
+            t->mode=AT_TABLE;
+            if (choice==CHOOSE_TRUMP) blockTrump(t,0);
+            else blockBite(t);
+        } else if (press & (LEFT|RIGHT|UP|DOWN))
+            t->mode=choice==CHOOSE_TRUMP ? CHOOSE_BITE : CHOOSE_TRUMP;
+        return;
+    }
     if (t->mode==CHALLENGE) {
         if (press & BUTTON_X) t->mode=SELECT_OPPONENT;
         else if (press & BUTTON_Z) t->mode=AT_TABLE;
         return;
     }
-    if (t->mode==ELIA_DEMO || t->mode==THANKS || t->mode==UNLOCK || t->mode==RULES) {
+    if (t->mode==ELIA_DEMO || t->mode==FATHER_DEMO || t->mode==THANKS || t->mode==UNLOCK || t->mode==RULES) {
         if (press & BUTTON_Z) {
-            if (t->mode==ELIA_DEMO) t->mode=AT_TABLE;
+            if (t->mode==ELIA_DEMO || t->mode==FATHER_DEMO) t->mode=AT_TABLE;
             else if (t->mode==THANKS) t->mode=UNLOCK;
             else if (t->mode==UNLOCK) t->mode=RULES;
             else t->mode=RESULT;
@@ -127,10 +167,10 @@ void updateTable(Table *t, int keys, float dt, uint32_t seed)
         return;
     }
     // A hint stays visible until the player accepts or declines the move.
-    if (press & (BUTTON_Z|BUTTON_C|BUTTON_O)) {
+    if (press & (BUTTON_Z|BUTTON_C|BUTTON_N)) {
         unsigned power=activePowers(t);
         if ((press & BUTTON_Z) || (power==CHANGE_SUIT && (press & BUTTON_C)) ||
-            (power==BLOCK_BITE && (press & BUTTON_O))) t->hintsSeen|=power;
+            (power==NON_VALE && (press & BUTTON_N))) t->hintsSeen|=power;
     }
     int step = !!(press & (RIGHT|DOWN)) - !!(press & (LEFT|UP));
     Briscola *g = &t->game;
@@ -154,14 +194,18 @@ void updateTable(Table *t, int keys, float dt, uint32_t seed)
         }
         briscolaRematch(g,seed);
         t->classic=false;
-        t->bites=t->changedAt=t->blockedAt=t->eliaAt=0;
+        t->bites=t->changedAt=t->blockedAt=t->eliaAt=t->fatherAt=t->trumpAt=0;
         t->mode = AT_TABLE;
         t->selected = 0;
         t->delay = .7f;
     } else if (press & BUTTON_X) {
         t->mode = CONFIRM_EXIT;
         return;
-    } else if ((press & BUTTON_O) && blockBite(t)) {
+    } else if ((press & BUTTON_N) && blockOptions(t)) {
+        unsigned options=blockOptions(t);
+        if (options==STOP_TRUMP) blockTrump(t,0);
+        else if (options==STOP_BITE) blockBite(t);
+        else t->mode=CHOOSE_TRUMP;
         return;
     } else if (g->played == 2) {
         if (!(press & BUTTON_Z)) return;
@@ -190,6 +234,7 @@ void updateTable(Table *t, int keys, float dt, uint32_t seed)
             if (!(press & BUTTON_Z)) return;
             playCard(g,0,t->selected);
         }
+        if (blockTrump(t,1)) t->mode=FATHER_DEMO;
         t->delay = .85f;
     }
     tableSignals(t);

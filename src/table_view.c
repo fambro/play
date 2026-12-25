@@ -117,10 +117,37 @@ static void menu(const Table *t)
 static void lesson(const Table *t)
 {
     bool elia=t->opponent==ELIA;
-    const char *power=elia ? "C   Cambio seme" : "O   Osso buco";
+    const char *power=elia ? "C   Cambio seme" : "N   Non vale!";
     DrawRectangle(7,7,146,130,deep);
     DrawRectangleLines(9,9,142,126,mint);
-    if (t->mode==ELIA_DEMO) {
+    if (t->mode==CHOOSE_TRUMP || t->mode==CHOOSE_BITE) {
+        bool trump=t->mode==CHOOSE_TRUMP;
+        label("NON VALE!",80,17,gold);
+        label("Cosa annulli?",80,31,ivory);
+        DrawRectangle(17,trump ? 48 : 68,126,17,mint);
+        label("<  Briscola  >",80,51,trump ? deep : ivory);
+        label("<  Morso  >",80,71,trump ? ivory : deep);
+        int points=previewTrick(t).points;
+        label(trump ? TextFormat("Prendi tu %d punti.",points) :
+                      TextFormat("Il cane prende %d.",points),80,91,gold);
+        label(trump ? "Può mordere più avanti." : "Niente bonus di 14.",80,103,ivory);
+        label("Z Conferma   X Esci",80,120,mint);
+        return;
+    }
+    if (t->mode==FATHER_DEMO) {
+        const Briscola *g=&t->game;
+        label("Padre",80,15,mint);
+        label("NON VALE!",80,29,gold);
+        card(g->table[0],36,46,true);
+        Card stopped=g->table[1];
+        stopped.suit=g->deck[0].suit;
+        card(stopped,97,46,false);
+        DrawLine(98,78,122,48,red);
+        DrawLine(99,78,123,48,red);
+        label(t->changedAt==g->tricks+1 ? "Cambio seme annullato!" :
+              "Briscola annullata!",80,90,ivory);
+        label(TextFormat("Prendo io %d punti!",previewTrick(t).points),80,103,gold);
+    } else if (t->mode==ELIA_DEMO) {
         Card original=t->game.table[1], changed=original;
         changed.suit=t->game.deck[0].suit;
         label("Elia usa Cambio seme!",80,17,gold);
@@ -135,10 +162,11 @@ static void lesson(const Table *t)
         portrait(70,16,2,t->opponent,t);
         label(names[t->opponent],80,43,gold);
         if (t->mode==CHALLENGE) {
-            label(elia ? "Cambio seme!" : "Osso buco!",80,57,gold);
-            label(elia ? "Una volta a partita" : "Con questo trucco",80,70,ivory);
-            label(elia ? "rendo una carta briscola." : "paro un morso del cane.",80,82,ivory);
-            label("Battimi e ti insegno!",80,98,mint);
+            label(elia ? "Cambio seme!" : "Non vale!",80,57,gold);
+            label(elia ? "Una volta a partita" : "Da 4 punti in su",80,70,ivory);
+            label(elia ? "rendo una carta briscola." : "annullo una briscola!",80,82,ivory);
+            if (!elia) label("Una volta a partita.",80,94,ivory);
+            label("Battimi e ti insegno!",80,107,mint);
         } else {
             label(elia ? "Mi hai battuto!" : "Bella partita!",80,60,ivory);
             label(elia ? "Guarda la coda del cane." : "Se si gratta l'orecchio",80,75,ivory);
@@ -148,8 +176,8 @@ static void lesson(const Table *t)
     } else if (t->mode==UNLOCK) {
         label("ABILITÀ SBLOCCATA",80,19,gold);
         label(power,80,40,mint);
-        label(elia ? "La carta che giochi" : "Blocca il bonus",80,60,ivory);
-        label(elia ? "diventa briscola." : "di un morso del cane.",80,73,ivory);
+        label(elia ? "La carta che giochi" : "Annulla una briscola",80,60,ivory);
+        label(elia ? "diventa briscola." : "o il bonus di un morso.",80,73,ivory);
         label("Una volta a partita.",80,96,gold);
     } else {
         label(power,80,18,gold);
@@ -161,13 +189,12 @@ static void lesson(const Table *t)
             label("Almeno 10 punti in due?",80,91,mint);
             label("Premi C invece di Z.",80,103,mint);
         } else {
-            label("Presa del cane: 5 punti",80,35,ivory);
-            label("Morso +14",80,49,gold);
-            DrawLine(54,58,107,48,red);
-            label("Premi O prima di Z.",80,65,mint);
-            label("Al cane restano solo 5!",80,77,mint);
-            label("Con entrambe le mosse",80,94,ivory);
-            label("C para un altro morso.",80,106,ivory);
+            label("Premi N prima di Z.",80,33,mint);
+            label("Fermi chi ti taglia,",80,48,ivory);
+            label("anche con Cambio seme.",80,60,ivory);
+            label("Oppure blocchi il +14",80,75,ivory);
+            label("e gli lasci la presa.",80,87,ivory);
+            label("Anche C para un morso.",80,103,mint);
         }
     }
     label(t->mode==CHALLENGE ? "Z Gioca     X Esci" : "Z Avanti",80,120,gold);
@@ -216,8 +243,10 @@ static void match(const Table *t)
         int x = (g->leader ^ i) ? 54 : 88;
         if (i<g->played) {
             Card shown=g->table[i];
-            if (i==1 && (t->changedAt==g->tricks+1 || t->eliaAt==g->tricks+1)) shown.suit=trump.suit;
+            bool stopped=i==1 && (t->trumpAt==g->tricks+1 || t->fatherAt==g->tricks+1);
+            if (!stopped && i==1 && (t->changedAt==g->tricks+1 || t->eliaAt==g->tricks+1)) shown.suit=trump.suit;
             card(shown,x,33,false);
+            if (stopped && shown.suit==trump.suit) DrawLine(x+2,65,x+24,36,red);
         }
         else DrawRectangleLines(x,33,27,35,RGB(0x488d71));
     }
@@ -250,8 +279,13 @@ static void match(const Table *t)
     if (turn) {
         Card c = g->hand[0][t->selected];
         label(TextFormat("%s di %s   Z Gioca",ranks[c.rank],suits[c.suit]),80,133,ivory);
-    } else if (hint==BLOCK_BITE) label("Premi O per parare +14!",80,133,gold);
-    else if (activePowers(t)&BLOCK_BITE) label("O Osso buco   Z Prendi",80,133,gold);
+    } else if (hint==NON_VALE) {
+        unsigned options=blockOptions(t);
+        label(options==STOP_TRUMP ? "N Annulla la briscola" :
+              options==STOP_BITE ? "N Para il morso +14" : "N Briscola o morso?",80,133,gold);
+    } else if (activePowers(t)&NON_VALE) label("N Non vale!   Z Prendi",80,133,gold);
+    else if (t->fatherAt==g->tricks+1) label("Padre usa Non vale!",80,133,mint);
+    else if (t->trumpAt==g->tricks+1) label("Briscola annullata!",80,133,mint);
     else if (t->eliaAt==g->tricks+1) label("Elia usa Cambio seme",80,133,mint);
     else if (t->changedAt==g->tricks+1)
         label(t->powers==BOTH && boss ? "Cambio + scudo" : "Cambio seme",80,133,mint);

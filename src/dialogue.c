@@ -16,16 +16,16 @@ const Line *dialogueLine(int npc, unsigned wins, int page)
         [FATHER] = {
             {{"Padre","Gli ho insegnato io","a giocare."},
              {"Tu","A Elia?", ""},
-             {"Padre","Al cane. Battimi e ti","dico come si tradisce."}},
+             {"Padre","Al cane. Battimi e ti","insegno Non vale!"}},
             {{"Padre","Se si gratta un orecchio,","ha un asso o un tre."},
-             {"Padre","Osso buco: premi O","prima di raccogliere."},
-             {"Padre","Pari un morso. Il cane","tiene solo le carte."},
-             {"Padre","Con Cambio seme","ne fermi un altro!"}}
+             {"Padre","Non vale! Premi N prima","di raccogliere le carte."},
+             {"Padre","Fermi chi ti taglia,","anche con Cambio seme!"},
+             {"Padre","Oppure fermi un morso.","Una volta a partita!"}}
         },
         [DOG] = {
             {{"Tu","Ridammi il sacchetto!","Mi aspettano al bar."},
              {"Cane","Grrr...", ""},
-             {"Tu","Tre morsi da 14 punti","su prese da 4 o piu?!"}},
+             {"Tu","Tre morsi da 14 punti","su prese da 4 o più?!"}},
             {{"Tu","Preso il sacchetto!","Corro al Bar Gigi."},
              {"Cane","Bau!", ""},
              {"Tu","No, niente rivincita.","Mi aspettano al bar!"}}
@@ -65,6 +65,10 @@ const Line *storyLine(const Piazza *p, int page)
         if (page!=1) return NULL;
         if (p->stage==FIRST_RING) return &ring;
         return p->stage==READY && !bagAvailable(p) ? &ready : &later;
+    }
+    if (p->nearby==DOG && page==4 && !(p->wins & (1u<<DOG)) && (p->wins & NON_VALE)) {
+        static const Line plan={"Tu","Non vale! Con N fermo","un taglio o un morso."};
+        return &plan;
     }
     return dialogueLine(p->nearby,p->wins,page);
 }

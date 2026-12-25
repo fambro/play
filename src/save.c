@@ -18,6 +18,8 @@ static void encode(const Piazza *p, char data[SAVE_SIZE], int version)
     if (version>=5) n+=snprintf(data+n,SAVE_SIZE-n," %u",t->hintsSeen);
     if (t->mode==SELECT_OPPONENT) return;
     const Briscola *g=&t->game;
+    if (version>=6)
+        n+=snprintf(data+n,SAVE_SIZE-n," %d %d",t->fatherAt,t->trumpAt);
     if (version>=5)
         n+=snprintf(data+n,SAVE_SIZE-n," %d %d",t->eliaAt,t->mode==CONFIRM_EXIT ? AT_TABLE : t->mode);
     if (version>=4)
@@ -28,13 +30,13 @@ static void encode(const Piazza *p, char data[SAVE_SIZE], int version)
 
 void encodeGame(const Piazza *p, char data[SAVE_SIZE])
 {
-    encode(p,data,5);
+    encode(p,data,6);
 }
 
 bool decodeGame(Piazza *out, const char *data)
 {
     Piazza p=newPiazza();
-    if (strncmp(data,"PLAY",4) || data[4]<'1' || data[4]>'5' || data[5]!=' ') return false;
+    if (strncmp(data,"PLAY",4) || data[4]<'1' || data[4]>'6' || data[5]!=' ') return false;
     int version=data[4]-'0';
     bool legacy=version==1;
     int page, used=0, prefix=6, stage=SEARCH;
@@ -74,10 +76,18 @@ bool decodeGame(Piazza *out, const char *data)
         int npc, starter, tricks, selected, offset=0;
         uint64_t seed;
         const char *rest=data+used;
+        int father=0, trump=0;
+        if (version>=6) {
+            int length=0;
+            if (sscanf(rest," %2d %2d%n",&father,&trump,&length)!=2 ||
+                father<0 || father>20 || trump<0 || trump>20) return false;
+            rest+=length;
+        }
         int elia=0, mode=0;
         if (version>=5) {
             int length=0;
-            if (sscanf(rest," %2d %1d%n",&elia,&mode,&length)!=2 || elia<0 || elia>20) return false;
+            if (sscanf(rest," %2d %2d%n",&elia,&mode,&length)!=2 || elia<0 || elia>20 ||
+                (version==5 && mode>RULES)) return false;
             rest+=length;
         }
         int classic=1, change=0, block=0, extra=0;
@@ -111,10 +121,13 @@ bool decodeGame(Piazza *out, const char *data)
                 if (!changeSuit(t)) return false;
             } else if (!playCard(g,g->leader ^ g->played,index)) return false;
             if (g->played==2) {
+                if (father==g->tricks+1 && !blockTrump(t,1)) return false;
+                if (trump==g->tricks+1 && !blockTrump(t,0)) return false;
                 if (block==g->tricks+1 && !blockBite(t)) return false;
                 if (g->tricks<tricks && !takeTrick(t)) return false;
             }
         }
+        if (t->fatherAt!=father || t->trumpAt!=trump) return false;
         if (t->eliaAt!=elia || t->changedAt!=change || t->blockedAt!=block) return false;
         t->mode=tricks==20 ? RESULT : AT_TABLE;
         if (version>=5 && mode!=(int)t->mode) {
@@ -122,6 +135,10 @@ bool decodeGame(Piazza *out, const char *data)
                 if (n || npc==DOG || (p.wins & (1u<<npc))) return false;
             } else if (mode==ELIA_DEMO) {
                 if (g->played!=2 || elia!=tricks+1) return false;
+            } else if (mode==FATHER_DEMO) {
+                if (g->played!=2 || father!=tricks+1) return false;
+            } else if (mode==CHOOSE_TRUMP || mode==CHOOSE_BITE) {
+                if (blockOptions(t)!=(STOP_TRUMP|STOP_BITE)) return false;
             } else if (mode==THANKS || mode==UNLOCK || mode==RULES) {
                 if (npc==DOG || !(p.wins & (1u<<npc)) || tableResult(t)!=0) return false;
             } else return false;
@@ -146,6 +163,7 @@ bool decodeGame(Piazza *out, const char *data)
     }
     if (legacy && !p.wins && !page && !data[used] && p.x==MONUMENT_X && p.y==MONUMENT_Y+33)
         p=newPiazza();
+    if (version<6) p.table.hintsSeen &= ~NON_VALE;
     *out=p;
     return true;
 }
