@@ -23,11 +23,11 @@ static void resume(Piazza *p)
     assert(p->stage==restored.stage && p->wins==restored.wins && p->page==restored.page);
     assert(p->x==restored.x && p->y==restored.y);
     Table *a=&p->table, *b=&restored.table;
-    assert(a->mode==b->mode);
+    assert(a->mode==b->mode && a->hintsSeen==b->hintsSeen);
     if (a->mode!=SELECT_OPPONENT) {
         assert(a->opponent==b->opponent && a->selected==b->selected);
         assert(a->wag==b->wag && a->growl==b->growl && a->scratch==b->scratch);
-        assert(a->changedAt==b->changedAt && a->blockedAt==b->blockedAt);
+        assert(a->eliaAt==b->eliaAt && a->changedAt==b->changedAt && a->blockedAt==b->blockedAt);
         assert(a->bites==b->bites && a->classic==b->classic);
         assert(activePowers(a)==activePowers(b) && tableResult(a)==tableResult(b));
         assert(a->game.leader==b->game.leader);
@@ -66,7 +66,8 @@ static void conversations(void)
         for (int won=0;won<2;won++) {
             p.wins=won<<i;
             if (!p.page) tap(&p,BUTTON_Z);
-            for (int n=1;n<=3;n++) {
+            int pages=won && i!=DOG ? 4 : 3;
+            for (int n=1;n<=pages;n++) {
                 assert(p.page==n && dialogueLine(i,p.wins,n));
                 resume(&p);
                 tap(&p,BUTTON_Z);
@@ -85,6 +86,11 @@ static void games(void)
         Piazza p=visit(i);
         tap(&p,BUTTON_X);
         tap(&p,BUTTON_X);
+        if (i!=DOG) {
+            assert(p.table.mode==CHALLENGE);
+            resume(&p);
+            tap(&p,BUTTON_Z);
+        }
         unsigned wins=0;
         for (int round=0;round<2;round++) {
             Briscola *g=&p.table.game;
@@ -99,8 +105,13 @@ static void games(void)
                     assert(g->played==k+1);
                     resume(&p);
                 }
+                if (p.table.mode==ELIA_DEMO) tap(&p,BUTTON_Z);
                 tap(&p,BUTTON_Z);
                 resume(&p);
+            }
+            if (p.table.mode==THANKS) {
+                assert(!wins && i!=DOG);
+                for (int n=0;n<3;n++) tap(&p,BUTTON_Z);
             }
             assert(p.table.mode==RESULT);
             if (tableResult(&p.table)==0) wins |= 1u<<i;
@@ -238,9 +249,11 @@ static void abilityReplay(void)
             Briscola *g=&t->game;
             if (activePowers(t)==BLOCK_BITE) {
                 tap(&p,BUTTON_O);
+                assert(t->hintsSeen & BLOCK_BITE);
                 resume(&p);
             } else if (activePowers(t)==CHANGE_SUIT) {
                 tap(&p,BUTTON_C);
+                assert(t->hintsSeen & CHANGE_SUIT);
                 if (t->blockedAt) after=true;
                 else before=true;
                 resume(&p);
@@ -262,8 +275,61 @@ static void abilityReplay(void)
     puts("OK: both power orders, effects before and after collection, classic saves");
 }
 
+static void lessons(void)
+{
+    for (int npc=ELIA;npc<=FATHER;npc++) {
+        Piazza p=visit(npc);
+        tap(&p,BUTTON_X);
+        int wins=0, demos=0;
+        for (unsigned seed=1;seed<100 && wins<2;seed++) {
+            updatePiazza(&p,BUTTON_X,0,seed);
+            tap(&p,0);
+            if (!wins) {
+                assert(p.table.mode==CHALLENGE);
+                tap(&p,BUTTON_Z);
+            }
+            Table *t=&p.table;
+            Briscola *g=&t->game;
+            assert(t->mode==AT_TABLE);
+            while (t->mode==AT_TABLE) {
+                if (g->played==2) tap(&p,BUTTON_Z);
+                else if (g->leader^g->played) updatePiazza(&p,0,1,0);
+                else {
+                    t->selected=chooseCard(g,FATHER);
+                    tap(&p,activePowers(t)==CHANGE_SUIT ? BUTTON_C : BUTTON_Z);
+                }
+                if (t->mode==ELIA_DEMO) {
+                    demos++;
+                    resume(&p);
+                    tap(&p,BUTTON_Z);
+                }
+            }
+            if (tableResult(t)==0 && !wins++) {
+                assert(p.wins==(1u<<npc));
+                TableMode pages[]={THANKS,UNLOCK,RULES};
+                for (int i=0;i<3;i++) {
+                    assert(t->mode==pages[i]);
+                    resume(&p);
+                    tap(&p,BUTTON_Z);
+                }
+            }
+            assert(t->mode==RESULT);
+            resume(&p);
+            tap(&p,BUTTON_X);
+            resume(&p);
+        }
+        assert(wins==2 && (npc!=ELIA || demos));
+    }
+    Piazza p;
+    assert(decodeGame(&p,"PLAY4 3 181 225 68 112 2 3 0 0 0 0 2 1529093356 0 0 0 .01!"));
+    assert(!p.table.hintsSeen);
+    resume(&p);
+    puts("OK: challenge, demo, first unlock only, saved lessons and PLAY4 migration");
+}
+
 int main(void)
 {
+    lessons();
     abilityReplay();
     Piazza intro=newPiazza();
     for (int shot=HOME_SHOT;shot<=SQUARE_SHOT;shot++) {

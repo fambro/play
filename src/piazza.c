@@ -65,8 +65,11 @@ void updatePiazza(Piazza *p, int keys, float dt, uint32_t seed)
     if (p->table.mode!=SELECT_OPPONENT) {
         p->table.powers=p->wins & BOTH;
         updateTable(&p->table,keys,dt,seed);
-        if (p->table.mode==RESULT && tableResult(&p->table)==0)
-            p->wins |= 1u<<p->table.opponent;
+        if (p->table.mode==RESULT && tableResult(&p->table)==0) {
+            unsigned reward=1u<<p->table.opponent;
+            if (!(p->wins & reward) && (reward & BOTH)) p->table.mode=THANKS;
+            p->wins |= reward;
+        }
         return;
     }
     p->time+=dt;
@@ -131,7 +134,10 @@ void updatePiazza(Piazza *p, int keys, float dt, uint32_t seed)
         if (p->nearby==DOG && bagAvailable(p)) p->stage=CARRYING;
         p->page=1;
     } else if (press & BUTTON_X) {
+        unsigned seen=p->table.hintsSeen;
         p->table=startTable(p->nearby,seed);
+        p->table.hintsSeen=seen;
+        if (p->nearby!=DOG && !(p->wins & (1u<<p->nearby))) p->table.mode=CHALLENGE;
         p->table.powers=p->wins & BOTH;
         p->table.previous=keys;
     }

@@ -23,12 +23,17 @@ Table startTable(Strategy opponent, uint32_t seed)
     return t;
 }
 
+static bool changedThisTrick(const Table *t)
+{
+    return t->changedAt==t->game.tricks+1 || t->eliaAt==t->game.tricks+1;
+}
+
 Trick previewTrick(const Table *t)
 {
     const Briscola *g=&t->game;
     if (g->played!=2) return (Trick){.winner=-1};
     Card a=g->table[0], b=g->table[1];
-    if (t->changedAt==g->tricks+1) b.suit=g->deck[0].suit;
+    if (changedThisTrick(t)) b.suit=g->deck[0].suit;
     int winner=g->leader ^ beats(b,a,g->deck[0].suit);
     int points=cardPoints(a)+cardPoints(b);
     return (Trick){winner,points,!t->classic && t->opponent==DOG &&
@@ -50,17 +55,27 @@ int tableResult(const Table *t)
     return diff==0 ? BRISCOLA_DRAW : diff<0;
 }
 
+static bool canChange(const Briscola *g, int player, int index)
+{
+    if (g->played!=1 || g->leader==player || index<0 || index>=g->count[player]) return false;
+    Card a=g->table[0], b=g->hand[player][index];
+    Suit trump=g->deck[0].suit;
+    return a.suit!=trump && !beats(b,a,trump) && cardPoints(a)+cardPoints(b)>=10;
+}
+
+bool eliaChangeSuit(Table *t, int index)
+{
+    if (t->mode!=AT_TABLE || t->classic || t->opponent!=ELIA || t->eliaAt ||
+        !canChange(&t->game,1,index) || !playCard(&t->game,1,index)) return false;
+    t->eliaAt=t->game.tricks+1;
+    return true;
+}
+
 unsigned activePowers(const Table *t)
 {
-    const Briscola *g=&t->game;
     if (t->mode!=AT_TABLE || t->classic) return 0;
-    if ((t->powers & CHANGE_SUIT) && !t->changedAt && g->played==1 &&
-        g->leader==1 && t->selected>=0 && t->selected<g->count[0]) {
-        Card a=g->table[0], b=g->hand[0][t->selected];
-        Suit trump=g->deck[0].suit;
-        if (a.suit!=trump && !beats(b,a,trump) && cardPoints(a)+cardPoints(b)>=10)
-            return CHANGE_SUIT;
-    }
+    if ((t->powers & CHANGE_SUIT) && !t->changedAt && canChange(&t->game,0,t->selected))
+        return CHANGE_SUIT;
     if ((t->powers & BLOCK_BITE) && !t->blockedAt && previewTrick(t).bite &&
         biteBonus(t,t->bites+1)>biteBonus(t,t->bites)) return BLOCK_BITE;
     return 0;
@@ -86,7 +101,7 @@ bool takeTrick(Table *t)
     Briscola *g=&t->game;
     if (g->played!=2) return false;
     Trick trick=previewTrick(t);
-    Suit suit=t->changedAt==g->tricks+1 ? g->deck[0].suit : g->table[1].suit;
+    Suit suit=changedThisTrick(t) ? g->deck[0].suit : g->table[1].suit;
     if (!collectWithSuit(g,suit)) return false;
     t->bites+=trick.bite;
     return true;
@@ -97,6 +112,26 @@ void updateTable(Table *t, int keys, float dt, uint32_t seed)
     int press = keys & ~t->previous;
     t->previous = keys;
     t->time += dt;
+    if (t->mode==CHALLENGE) {
+        if (press & BUTTON_X) t->mode=SELECT_OPPONENT;
+        else if (press & BUTTON_Z) t->mode=AT_TABLE;
+        return;
+    }
+    if (t->mode==ELIA_DEMO || t->mode==THANKS || t->mode==UNLOCK || t->mode==RULES) {
+        if (press & BUTTON_Z) {
+            if (t->mode==ELIA_DEMO) t->mode=AT_TABLE;
+            else if (t->mode==THANKS) t->mode=UNLOCK;
+            else if (t->mode==UNLOCK) t->mode=RULES;
+            else t->mode=RESULT;
+        }
+        return;
+    }
+    // A hint stays visible until the player accepts or declines the move.
+    if (press & (BUTTON_Z|BUTTON_C|BUTTON_O)) {
+        unsigned power=activePowers(t);
+        if ((press & BUTTON_Z) || (power==CHANGE_SUIT && (press & BUTTON_C)) ||
+            (power==BLOCK_BITE && (press & BUTTON_O))) t->hintsSeen|=power;
+    }
     int step = !!(press & (RIGHT|DOWN)) - !!(press & (LEFT|UP));
     Briscola *g = &t->game;
     if (t->mode == CONFIRM_EXIT) {
@@ -119,7 +154,7 @@ void updateTable(Table *t, int keys, float dt, uint32_t seed)
         }
         briscolaRematch(g,seed);
         t->classic=false;
-        t->bites=t->changedAt=t->blockedAt=0;
+        t->bites=t->changedAt=t->blockedAt=t->eliaAt=0;
         t->mode = AT_TABLE;
         t->selected = 0;
         t->delay = .7f;
@@ -137,7 +172,17 @@ void updateTable(Table *t, int keys, float dt, uint32_t seed)
     } else if ((g->leader ^ g->played) == 1) {
         t->delay -= dt;
         if (t->delay > 0) return;
-        playCard(g,1,chooseCard(g,t->opponent));
+        int choice=chooseCard(g,t->opponent);
+        if (t->opponent==ELIA && !t->classic && !t->eliaAt && g->played==1) {
+            for (int i=0;i<g->count[1];i++) {
+                if (canChange(g,1,i) && (!canChange(g,1,choice) ||
+                    cardPoints(g->hand[1][i])>cardPoints(g->hand[1][choice]))) choice=i;
+            }
+        }
+        if (eliaChangeSuit(t,choice)) {
+            t->mode=ELIA_DEMO;
+            t->time=0;
+        } else playCard(g,1,choice);
     } else {
         int n = g->count[0];
         t->selected = (t->selected+step+n)%n;

@@ -15,8 +15,11 @@ static void encode(const Piazza *p, char data[SAVE_SIZE], int version)
     n+=snprintf(data+n,SAVE_SIZE-n,"%.9g %.9g %d %d %d %u %d",p->x,p->y,
                    p->cameraX,p->cameraY,p->facing,p->wins,p->page);
     const Table *t=&p->table;
+    if (version>=5) n+=snprintf(data+n,SAVE_SIZE-n," %u",t->hintsSeen);
     if (t->mode==SELECT_OPPONENT) return;
     const Briscola *g=&t->game;
+    if (version>=5)
+        n+=snprintf(data+n,SAVE_SIZE-n," %d %d",t->eliaAt,t->mode==CONFIRM_EXIT ? AT_TABLE : t->mode);
     if (version>=4)
         n+=snprintf(data+n,SAVE_SIZE-n," %d %d %d",t->classic,t->changedAt,t->blockedAt);
     snprintf(data+n,SAVE_SIZE-n," %d %" PRIu32 " %d %d %d .%s!",
@@ -25,13 +28,13 @@ static void encode(const Piazza *p, char data[SAVE_SIZE], int version)
 
 void encodeGame(const Piazza *p, char data[SAVE_SIZE])
 {
-    encode(p,data,4);
+    encode(p,data,5);
 }
 
 bool decodeGame(Piazza *out, const char *data)
 {
     Piazza p=newPiazza();
-    if (strncmp(data,"PLAY",4) || data[4]<'1' || data[4]>'4' || data[5]!=' ') return false;
+    if (strncmp(data,"PLAY",4) || data[4]<'1' || data[4]>'5' || data[5]!=' ') return false;
     int version=data[4]-'0';
     bool legacy=version==1;
     int page, used=0, prefix=6, stage=SEARCH;
@@ -61,10 +64,22 @@ bool decodeGame(Piazza *out, const char *data)
     if ((p.stage>=CARRYING && !(p.wins & (1u<<DOG))) ||
         (p.stage<READY && (p.wins & (1u<<DOG)))) return false;
     p.page=page;
+    if (version>=5) {
+        int length=0;
+        if (sscanf(data+used," %1u%n",&p.table.hintsSeen,&length)!=1 ||
+            (p.table.hintsSeen & ~(p.wins & BOTH))) return false;
+        used+=length;
+    }
     if (data[used]) {
         int npc, starter, tricks, selected, offset=0;
         uint64_t seed;
         const char *rest=data+used;
+        int elia=0, mode=0;
+        if (version>=5) {
+            int length=0;
+            if (sscanf(rest," %2d %1d%n",&elia,&mode,&length)!=2 || elia<0 || elia>20) return false;
+            rest+=length;
+        }
         int classic=1, change=0, block=0, extra=0;
         if (version>=4) {
             if (sscanf(rest," %1d %2d %2d%n",&classic,&change,&block,&extra)!=3 ||
@@ -89,7 +104,9 @@ bool decodeGame(Piazza *out, const char *data)
         *g=dealBriscola((uint32_t)seed,starter);
         for (int i=0;i<n;i++) {
             int index=moves[i]-'0';
-            if (g->played==1 && change==g->tricks+1) {
+            if (g->played==1 && elia==g->tricks+1) {
+                if (!eliaChangeSuit(t,index)) return false;
+            } else if (g->played==1 && change==g->tricks+1) {
                 t->selected=index;
                 if (!changeSuit(t)) return false;
             } else if (!playCard(g,g->leader ^ g->played,index)) return false;
@@ -98,8 +115,18 @@ bool decodeGame(Piazza *out, const char *data)
                 if (g->tricks<tricks && !takeTrick(t)) return false;
             }
         }
-        if (t->changedAt!=change || t->blockedAt!=block) return false;
+        if (t->eliaAt!=elia || t->changedAt!=change || t->blockedAt!=block) return false;
         t->mode=tricks==20 ? RESULT : AT_TABLE;
+        if (version>=5 && mode!=(int)t->mode) {
+            if (mode==CHALLENGE) {
+                if (n || npc==DOG || (p.wins & (1u<<npc))) return false;
+            } else if (mode==ELIA_DEMO) {
+                if (g->played!=2 || elia!=tricks+1) return false;
+            } else if (mode==THANKS || mode==UNLOCK || mode==RULES) {
+                if (npc==DOG || !(p.wins & (1u<<npc)) || tableResult(t)!=0) return false;
+            } else return false;
+            t->mode=mode;
+        }
         t->selected=selected;
         if (g->played<2 && tricks<20 && selected>=g->count[0] &&
             (g->leader ^ g->played)==0) return false;

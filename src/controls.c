@@ -92,8 +92,13 @@ static void abilityButton(Layout l,unsigned power,bool active)
     DrawText(name,r.x+39*s,r.y+(r.height-size)/2,size,fg);
 }
 
-void drawControls(Layout l, int keys, unsigned owned, unsigned active)
+void drawControls(Layout l, int keys, unsigned owned, unsigned active, unsigned flash)
 {
+    if (flash && (int)(GetTime()*4)%2) {
+        Rectangle r=abilityRect(l,flash);
+        DrawRectangleRounded((Rectangle){r.x-3*l.scale,r.y-3*l.scale,
+            r.width+6*l.scale,r.height+6*l.scale},.52f,8,ivory);
+    }
     if (owned & CHANGE_SUIT) abilityButton(l,CHANGE_SUIT,active & CHANGE_SUIT);
     if (owned & BLOCK_BITE) abilityButton(l,BLOCK_BITE,active & BLOCK_BITE);
     float s = l.scale;

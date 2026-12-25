@@ -75,6 +75,10 @@ int main(void)
         assert(!p.page);
         move(&p,0,1);
         move(&p,BUTTON_X,4);
+        if (i!=DOG) {
+            assert(p.table.mode==CHALLENGE);
+            move(&p,BUTTON_Z,1);
+        }
         assert(p.table.mode==AT_TABLE && (int)p.table.opponent==i);
         move(&p,0,1);
         move(&p,BUTTON_X,1);

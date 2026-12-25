@@ -34,6 +34,13 @@ card points. The bones track those tricks. Gold means scored, crossed means
 cancelled. Bonuses are included in the dog's score. Highest total after 20
 tricks wins. The player cannot learn this power.
 
+Elia uses Cambio seme on his first eligible reply, once per match. Press Z
+to compare the original card with the new trump and return to the trick.
+Each first win over Elia or his father reveals a clue and teaches a power
+before the rematch menu. Z advances these pages. The first time a power is
+available, its button flashes until you use it or play normally. Autosave
+keeps tutorial progress, including the current page, across sessions.
+
 Beating Elia and his father unlocks two console buttons. Each lights up only
 when usable. Click, tap or press the corresponding key once per match.
 

@@ -114,6 +114,65 @@ static void menu(const Table *t)
     label("< > Scegli     Z Gioca",80,130,gold);
 }
 
+static void lesson(const Table *t)
+{
+    bool elia=t->opponent==ELIA;
+    const char *power=elia ? "C   Cambio seme" : "O   Osso buco";
+    DrawRectangle(7,7,146,130,deep);
+    DrawRectangleLines(9,9,142,126,mint);
+    if (t->mode==ELIA_DEMO) {
+        Card original=t->game.table[1], changed=original;
+        changed.suit=t->game.deck[0].suit;
+        label("Elia usa Cambio seme!",80,17,gold);
+        card(original,30,37,false);
+        label(">>",80,49,mint);
+        int slide=t->time<.3f ? 18-(int)(60*t->time) : 0;
+        card(changed,103-slide,37,true);
+        label(suits[original.suit],44,78,ivory);
+        label(suits[changed.suit],116,78,gold);
+        label("Ora vince con briscola!",80,96,ivory);
+    } else if (t->mode==CHALLENGE || t->mode==THANKS) {
+        portrait(70,16,2,t->opponent,t);
+        label(names[t->opponent],80,43,gold);
+        if (t->mode==CHALLENGE) {
+            label(elia ? "Cambio seme!" : "Osso buco!",80,57,gold);
+            label(elia ? "Una volta a partita" : "Con questo trucco",80,70,ivory);
+            label(elia ? "rendo una carta briscola." : "paro un morso del cane.",80,82,ivory);
+            label("Battimi e ti insegno!",80,98,mint);
+        } else {
+            label(elia ? "Mi hai battuto!" : "Bella partita!",80,60,ivory);
+            label(elia ? "Guarda la coda del cane." : "Se si gratta l'orecchio",80,75,ivory);
+            label(elia ? "Scodinzola? Ha briscola!" : "ha un asso o un tre.",80,87,ivory);
+            label("E ora il mio trucco...",80,102,mint);
+        }
+    } else if (t->mode==UNLOCK) {
+        label("ABILITÀ SBLOCCATA",80,19,gold);
+        label(power,80,40,mint);
+        label(elia ? "La carta che giochi" : "Blocca il bonus",80,60,ivory);
+        label(elia ? "diventa briscola." : "di un morso del cane.",80,73,ivory);
+        label("Una volta a partita.",80,96,gold);
+    } else {
+        label(power,80,18,gold);
+        if (elia) {
+            label("Se rispondi a una carta",80,37,ivory);
+            label("che non è briscola,",80,49,ivory);
+            label("scegli una carta che",80,61,ivory);
+            label("perderebbe la presa.",80,73,ivory);
+            label("Almeno 10 punti in due?",80,91,mint);
+            label("Premi C invece di Z.",80,103,mint);
+        } else {
+            label("Presa del cane: 5 punti",80,35,ivory);
+            label("Morso +14",80,49,gold);
+            DrawLine(54,58,107,48,red);
+            label("Premi O prima di Z.",80,65,mint);
+            label("Al cane restano solo 5!",80,77,mint);
+            label("Con entrambe le mosse",80,94,ivory);
+            label("C para un altro morso.",80,106,ivory);
+        }
+    }
+    label(t->mode==CHALLENGE ? "Z Gioca     X Esci" : "Z Avanti",80,120,gold);
+}
+
 static void match(const Table *t)
 {
     const Briscola *g = &t->game;
@@ -157,12 +216,13 @@ static void match(const Table *t)
         int x = (g->leader ^ i) ? 54 : 88;
         if (i<g->played) {
             Card shown=g->table[i];
-            if (i==1 && t->changedAt==g->tricks+1) shown.suit=trump.suit;
+            if (i==1 && (t->changedAt==g->tricks+1 || t->eliaAt==g->tricks+1)) shown.suit=trump.suit;
             card(shown,x,33,false);
         }
         else DrawRectangleLines(x,33,27,35,RGB(0x488d71));
     }
 
+    unsigned hint=activePowers(t) & ~t->hintsSeen;
     bool turn = g->played<2 && (g->leader ^ g->played)==0;
     DrawRectangle(0,74,160,14,deep);
     if (g->played==2) {
@@ -175,7 +235,8 @@ static void match(const Table *t)
                   stopped ? "Morso parato" : "Morso +14"),80,76,gold);
         } else label(TextFormat("%s +%d    Z Raccogli",who,trick.points),80,76,gold);
     } else if (turn) {
-        if (activePowers(t)&CHANGE_SUIT) label("C Cambio seme",80,76,mint);
+        if (hint==CHANGE_SUIT) label("Premi C per vincere!",80,76,gold);
+        else if (activePowers(t)&CHANGE_SUIT) label("C Cambio seme",80,76,mint);
         else label(g->played ? "Rispondi" : "Apri tu",80,76,ivory);
     }
     else label(t->growl ? "GRR!" : TextFormat("%s pensa...",names[t->opponent]),80,76,gold);
@@ -189,7 +250,9 @@ static void match(const Table *t)
     if (turn) {
         Card c = g->hand[0][t->selected];
         label(TextFormat("%s di %s   Z Gioca",ranks[c.rank],suits[c.suit]),80,133,ivory);
-    } else if (activePowers(t)&BLOCK_BITE) label("O Osso buco   Z Prendi",80,133,gold);
+    } else if (hint==BLOCK_BITE) label("Premi O per parare +14!",80,133,gold);
+    else if (activePowers(t)&BLOCK_BITE) label("O Osso buco   Z Prendi",80,133,gold);
+    else if (t->eliaAt==g->tricks+1) label("Elia usa Cambio seme",80,133,mint);
     else if (t->changedAt==g->tricks+1)
         label(t->powers==BOTH && boss ? "Cambio + scudo" : "Cambio seme",80,133,mint);
     else if (previewTrick(t).bite) label("Z Raccogli",80,133,mint);
@@ -202,6 +265,7 @@ void drawTable(RenderTexture2D lcd, const Table *t)
     field();
     if (t->mode == SELECT_OPPONENT) menu(t);
     else if (t->mode == AT_TABLE) match(t);
+    else if (t->mode >= CHALLENGE) lesson(t);
     else {
         const Briscola *g = &t->game;
         bool quit = t->mode == CONFIRM_EXIT;
@@ -211,9 +275,7 @@ void drawTable(RenderTexture2D lcd, const Table *t)
               result == 1 ? "Hai perso!" : "Pareggio",80,59,gold);
         label(TextFormat("Tu %d   %s %d",g->score[0],names[t->opponent],
                          g->score[1]+biteBonus(t,t->bites)),80,73,ivory);
-        if (!quit && result==0 && t->opponent!=DOG)
-            label(t->opponent==ELIA ? "C  Cambio seme" : "O  Osso buco",80,85,mint);
-        else if (!quit && t->opponent==DOG && !t->classic)
+        if (!quit && t->opponent==DOG && !t->classic)
             label(TextFormat("Morsi inclusi: +%d",biteBonus(t,t->bites)),80,85,mint);
         DrawRectangle(13,98,134,33,deep);
         label(quit ? "Z Esci" : "Z Rivincita",80,102,ivory);

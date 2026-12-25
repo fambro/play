@@ -33,6 +33,12 @@ static void match(Strategy opponent)
         updateTable(&t,BUTTON_Z,1,0);
         updateTable(&t,BUTTON_Z,1,0);
         assert(g->played == 2 && g->tricks == i);
+        if (t.mode==ELIA_DEMO) {
+            assert(t.eliaAt==i+1 && previewTrick(&t).winner==1);
+            updateTable(&t,0,0,0);
+            tap(&t,BUTTON_Z);
+            assert(t.mode==AT_TABLE && g->played==2);
+        }
         updateTable(&t,0,0,0);
         tap(&t,BUTTON_Z);
         assert(g->tricks == i+1);
@@ -42,10 +48,39 @@ static void match(Strategy opponent)
     tap(&finished,BUTTON_X);
     assert(finished.mode == SELECT_OPPONENT);
     tap(&t,BUTTON_Z);
+    assert(!t.eliaAt);
     assert(t.mode == AT_TABLE && !g->tricks && g->starter != starter);
     tap(&t,BUTTON_X);
     tap(&t,BUTTON_Z);
     assert(t.mode == SELECT_OPPONENT);
+}
+
+static void elia(void)
+{
+    Table t=startTable(ELIA,42);
+    Briscola *g=&t.game;
+    g->leader=0;
+    g->deck[0].suit=DENARI;
+    g->hand[0][0]=(Card){COPPE,THREE};
+    g->hand[1][0]=(Card){DENARI,ACE};
+    g->hand[1][1]=(Card){SPADE,TWO};
+    g->hand[1][2]=(Card){DENARI,FOUR};
+    tap(&t,BUTTON_Z);
+    updateTable(&t,0,1,0);
+    assert(t.mode==ELIA_DEMO && t.eliaAt==1 && !t.changedAt);
+    assert(g->table[1].suit==SPADE && previewTrick(&t).winner==1);
+    tap(&t,BUTTON_X);
+    assert(t.mode==ELIA_DEMO);
+    tap(&t,BUTTON_Z);
+    tap(&t,BUTTON_Z);
+    assert(g->score[1]==10 && g->taken[SPADE][TWO]);
+    g->leader=0;
+    g->hand[0][0]=(Card){COPPE,ACE};
+    g->hand[1][0]=(Card){SPADE,THREE};
+    tap(&t,BUTTON_Z);
+    assert(!eliaChangeSuit(&t,0));
+    updateTable(&t,0,1,0);
+    assert(t.mode==AT_TABLE && previewTrick(&t).winner==0);
 }
 
 static void abilities(void)
@@ -95,6 +130,7 @@ static void abilities(void)
 
 int main(void)
 {
+    elia();
     abilities();
     match(ELIA);
     match(FATHER);
