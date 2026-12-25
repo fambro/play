@@ -59,8 +59,17 @@ static void room(void)
     DrawRectangle(70,54,10,3,gold);
 }
 
-static void home(float t)
+static void caption(const char *first, const char *second)
 {
+    DrawRectangle(3,3,154,26,ink);
+    DrawText(first,8,5,10,cream);
+    DrawText(second,8,16,10,cream);
+}
+
+static void home(float elapsed)
+{
+    // Let the player read the first thought before packing the game.
+    float t=fmaxf(0,elapsed-3.0f);
     BeginMode2D((Camera2D){.zoom=2});
     room();
     int step=(int)(t*14)%2;
@@ -90,11 +99,10 @@ static void home(float t)
         DrawRectangle(px-1,8,2,2,brick);
     }
     EndMode2D();
-    if (t<2.5f) {
-        DrawRectangle(3,3,154,25,ink);
-        DrawText("20:59   Al Bar Gigi",9,5,10,gold);
-        DrawText("Mi aspettano in cinque!",9,16,10,cream);
-    }
+    if (elapsed<3.0f)
+        caption("Mi aspettano tra cinque","minuti al bar da Gigi.");
+    else if (t<3.3f)
+        caption("Devo portare il gioco","da tavolo per la partita");
 }
 
 static void street(float t)
@@ -156,6 +164,8 @@ static void arrival(Texture2D trees,const Piazza *p)
     int x=travel(t,0,2.85f,57,people[DOG].x);
     Spot dog={x, x<150 ? pathY(x) : travel(x,150,people[DOG].x,MONUMENT_Y+33,people[DOG].y)};
     drawSquare(trees,&shot,dog);
+    if (t>=3.55f)
+        caption("Dannazione ho poco tempo","devo recuperare il gioco!");
 }
 
 void drawIntro(Texture2D trees,const Piazza *p)

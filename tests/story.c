@@ -228,7 +228,7 @@ int main(void)
         assert(intro.page==shot && intro.stage==INTRO);
         resume(&intro);
         int frames=0;
-        while (intro.page==shot && frames++<400) updatePiazza(&intro,LEFT,1.0f/60,0);
+        while (intro.page==shot && frames++<600) updatePiazza(&intro,LEFT,1.0f/60,0);
         assert(intro.x==MONUMENT_X && intro.y==MONUMENT_Y+33);
     }
     assert(intro.stage==SEARCH && intro.page==0);

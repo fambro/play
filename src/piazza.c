@@ -71,7 +71,7 @@ void updatePiazza(Piazza *p, int keys, float dt, uint32_t seed)
     p->time+=dt;
     if (p->stage==INTRO) {
         // Keep the original three page numbers as cutscene checkpoints.
-        const float duration[]={0,6.0f,3.5f,4.0f};
+        const float duration[]={0,9.0f,3.5f,7.3f};
         if ((press & (BUTTON_Z|BUTTON_X)) || p->time>=duration[p->page]) {
             p->time=0;
             if ((press & BUTTON_X) || p->page==SQUARE_SHOT) {
