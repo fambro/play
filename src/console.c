@@ -12,13 +12,14 @@ Layout layout(float w, float h, const float *insets)
         h -= top + insets[3];
     }
     bool wide = w > h * 1.25f;
-    float bw = wide ? 800 : 432, bh = wide ? 408 : 720;
+    float bw = wide ? 800 : 432, bh = wide ? 448 : 720;
     if (insets) {
         // Leave room for the speaker below the controls.
-        float s = fminf(1, fminf(w/bw, h/(wide ? 408 : 680)));
+        float s = fminf(1, fminf(w/bw, h/(wide ? 448 : 680)));
         float cx = left + w/2;
         float cy = top + h - (wide ? 132 : 136)*s;
-        float screenCenter = wide ? top+h/2 : (top+cy-90*s)/2;
+        // Reserve the strip above the bezel for the power button.
+        float screenCenter = wide ? top+h/2+24*s : fmaxf(top+244*s,(top+cy-90*s)/2);
         float edge = bw*s/2;
         return (Layout){
             {left,top,w,h}, {cx-160*s,screenCenter-144*s,320*s,288*s},
@@ -29,7 +30,7 @@ Layout layout(float w, float h, const float *insets)
     float x = (w-bw*s)/2, y = (h-bh*s)/2-4*s;
     float cy = y + (wide ? 232 : 554)*s;
     return (Layout){
-        {x,y,bw*s,bh*s}, {x+(bw/2-160)*s,y+48*s,320*s,288*s},
+        {x,y,bw*s,bh*s}, {x+(bw/2-160)*s,y+100*s,320*s,288*s},
         {x+100*s,cy}, {x+(bw-144)*s,cy+22*s}, {x+(bw-62)*s,cy-22*s}, s,false
     };
 }
@@ -37,8 +38,7 @@ Layout layout(float w, float h, const float *insets)
 Vector2 powerPosition(Layout l)
 {
     float s=l.scale;
-    bool wide=l.pad.x<l.screen.x;
-    return (Vector2){l.x.x-32*s, wide ? l.screen.y+24*s : l.pad.y-108*s};
+    return (Vector2){l.screen.x+l.screen.width-18*s, l.screen.y-64*s};
 }
 
 void drawConsole(Layout l, bool on)

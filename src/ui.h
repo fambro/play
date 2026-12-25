@@ -22,6 +22,10 @@ void drawTitle(RenderTexture2D lcd, bool resume, bool available, bool confirm, b
 void drawOff(RenderTexture2D lcd);
 void drawControls(Layout l, int keys);
 RenderTexture2D makeTree(void);
+void drawActor(int x,int y,int who,int face,int step);
+void drawBag(int x,int y);
+void drawIntro(Texture2D trees, const Piazza *p);
+void drawSquare(Texture2D trees, const Piazza *p, Spot dog);
 void drawPiazza(RenderTexture2D lcd, Texture2D treeSprite, const Piazza *p);
 void drawTable(RenderTexture2D lcd, const Table *t);
 void drawGame(RenderTexture2D lcd, Player player);

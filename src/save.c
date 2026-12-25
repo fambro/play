@@ -50,8 +50,10 @@ bool decodeGame(Piazza *out, const char *data)
     else if (oldBike) p.nearby=BIKE;
     if (legacy && ((p.wins & (1u<<DOG)) || (p.nearby==DOG && data[used]))) p.stage=READY;
     if (legacy && p.nearby<0 && page) return false;
-    if (page && !storyLine(&p,page)) return false;
-    if ((p.stage==INTRO || p.stage==ENDING) && !page) return false;
+    if (p.stage==INTRO) {
+        if (page<HOME_SHOT || page>SQUARE_SHOT) return false;
+    } else if (page && !storyLine(&p,page)) return false;
+    if (p.stage==ENDING && !page) return false;
     if (p.stage>=ENDING && p.nearby!=BAR) return false;
     if (p.stage==FINISHED && page) return false;
     if ((p.stage>=CARRYING && !(p.wins & (1u<<DOG))) ||
@@ -160,7 +162,6 @@ void loadGame(Save *save,Piazza *p,const char *path)
 void autosave(Save *save,const Piazza *p,const char *path,float dt,bool force)
 {
     // A bad or newer save must survive until an explicit restart.
-    if (p->restarted) *save=(Save){0};
     if (save->unreadable) return;
     save->elapsed+=dt;
     if (!force && save->failed && save->elapsed<2) return;

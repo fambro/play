@@ -20,9 +20,10 @@ typedef struct {
     Stage stage;
     unsigned wins;
     int page;
-    bool restart, restarted;
     Table table;
 } Piazza;
+
+enum { HOME_SHOT=1, STREET_SHOT, SQUARE_SHOT };
 
 Piazza newPiazza(void);
 bool bagAvailable(const Piazza *p);

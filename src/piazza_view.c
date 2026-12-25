@@ -258,9 +258,27 @@ static void monument(bool behind)
     }
 }
 
-static void actor(int x,int y,int who,int face,int step)
+void drawActor(int x,int y,int who,int face,int step)
 {
     DrawEllipse(x,y,7,2,shadow);
+    if (who==DOG && face==RIGHT) {
+        // Side view during the chase. Front and back paws stretch apart.
+        int reach=step ? 2 : 0;
+        box(x-6-reach,y-4,3,4,ivory);
+        box(x+3+reach,y-4,3,4,ivory);
+        y-=step;
+        box(x-10,y-10+step,2,5,tile);
+        box(x-9,y-7,4,2,tile);
+        box(x-7,y-8,14,6,roof);
+        box(x-6,y-8,12,5,RGB(0xe59244));
+        box(x+1,y-9,3,6,red);
+        box(x+2,y-14,8,8,RGB(0xf19b48));
+        box(x+1,y-14,4,6,ink);
+        box(x+7,y-12,1,2,ink);
+        box(x+7,y-10,6,4,ivory);
+        box(x+11,y-11,3,2,ink);
+        return;
+    }
     if (who==DOG) {
         box(x+5,y-6,4,2,tile);
         box(x+8,y-9+step,2,4,tile);
@@ -325,7 +343,7 @@ static void bike(void)
     box(x+4,y-19,3,3,RGB(0xffcd58));
 }
 
-static void bag(int x,int y)
+void drawBag(int x,int y)
 {
     DrawRectangleLines(x-2,y-11,6,6,ink);
     box(x-5,y-8,12,9,ink);
@@ -342,21 +360,20 @@ static void ending(const Piazza *p)
     box(43,52,74,21,leaf);
     for (int i=0;i<5;i++) {
         int x=51+i*14;
-        actor(x,51,i%2,DOWN,0);
+        drawActor(x,51,i%2,DOWN,0);
         box(x-3,56,6,8,ivory);
         box(x-2,57,4,6,red);
     }
     if (p->page>=7 || p->stage==FINISHED)
-        actor(80,85,DOG,DOWN,(int)(p->time*5)%2);
+        drawActor(80,85,DOG,DOWN,(int)(p->time*5)%2);
     if (p->stage==FINISHED) {
         DrawText("FINE",80-MeasureText("FINE",20)/2,92,20,cream);
-        DrawText("Z Rivedi   X Ricomincia",14,122,10,ivory);
+        DrawText("Z Rivedi",80-MeasureText("Z Rivedi",10)/2,122,10,ivory);
     }
 }
 
-void drawPiazza(RenderTexture2D lcd,Texture2D treeSprite,const Piazza *p)
+void drawSquare(Texture2D treeSprite,const Piazza *p,Spot dog)
 {
-    BeginTextureMode(lcd);
     BeginMode2D((Camera2D){.target={p->cameraX,p->cameraY},.zoom=1});
     roads();
     park();
@@ -373,12 +390,15 @@ void drawPiazza(RenderTexture2D lcd,Texture2D treeSprite,const Piazza *p)
         if (y==MONUMENT_Y-10) sign();
         if (y==bicycle.y) bike();
         if (y==MONUMENT_Y) monument(py<y && abs(px-MONUMENT_X)<25);
-        for (int i=0;i<3;i++)
-            if (people[i].y==y) actor(people[i].x,y,i,DOWN,i==DOG && (int)(p->time*5)%2);
-        if (y==people[DOG].y) {
-            int x=people[DOG].x;
-            if (p->stage<READY) bag(x,y+3);
-            else if (bagAvailable(p)) bag(x-13,y);
+        for (int i=0;i<DOG;i++)
+            if (people[i].y==y) drawActor(people[i].x,y,i,DOWN,0);
+        if (y==dog.y) {
+            int x=dog.x;
+            bool running=p->stage==INTRO && x<people[DOG].x;
+            drawActor(x,y,DOG,running ? RIGHT : DOWN,(int)(p->time*(running ? 14 : 5))%2);
+            if (running) drawBag(x+11,y+2-(int)(p->time*14)%2);
+            else if (p->stage<READY) drawBag(x,y+3);
+            else if (bagAvailable(p)) drawBag(x-13,y);
             else if (p->stage==READY) {
                 box(x-6,y,13,3,ink);
                 box(x-5,y,11,2,RGB(0xffcd58));
@@ -386,19 +406,24 @@ void drawPiazza(RenderTexture2D lcd,Texture2D treeSprite,const Piazza *p)
             if (p->stage==FIRST_RING) DrawText("?",x+6,y-25,10,ink);
         }
         if (py==y) {
-            actor(px,py,-1,p->facing,stride[(int)(p->walk*10)%4]);
-            if (p->stage==CARRYING) bag(px+8,py);
+            drawActor(px,py,-1,p->facing,stride[(int)(p->walk*10)%4]);
+            if (p->stage==CARRYING) drawBag(px+8,py);
         }
     }
     EndMode2D();
+}
+
+void drawPiazza(RenderTexture2D lcd,Texture2D treeSprite,const Piazza *p)
+{
+    BeginTextureMode(lcd);
+    if (p->stage==INTRO) {
+        drawIntro(treeSprite,p);
+        EndTextureMode();
+        return;
+    }
+    drawSquare(treeSprite,p,people[DOG]);
     if (p->stage>=ENDING) ending(p);
-    if (p->restart) {
-        box(4,45,152,54,ink);
-        DrawRectangleLines(5,46,150,52,cream);
-        DrawText("Ricominciare?",12,51,10,cream);
-        DrawText("Perdi tutti i progressi.",12,65,10,ivory);
-        DrawText("Z Azzera    X Annulla",12,82,10,cream);
-    } else if (p->page) {
+    if (p->page) {
         const Line *line=storyLine(p,p->page);
         int y=p->stage!=ENDING && p->y-p->cameraY>88 ? 3 : 99;
         box(3,y,154,42,ink);
@@ -422,9 +447,6 @@ void drawPiazza(RenderTexture2D lcd,Texture2D treeSprite,const Piazza *p)
         DrawRectangleLines(6,y+1,148,24,cream);
         DrawText(names[p->nearby],11,y+3,10,cream);
         DrawText(hint,11,y+13,10,ivory);
-    } else if (p->stage!=FINISHED) {
-        box(77,131,83,13,ink);
-        DrawText("X Ricomincia",81,132,10,ivory);
     }
     EndTextureMode();
 }

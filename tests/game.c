@@ -6,7 +6,12 @@
 static void checkLayout(int w, int h)
 {
     Layout l = layout(w,h,NULL);
-    assert(hit(l,powerPosition(l))==POWER);
+    Vector2 power=powerPosition(l);
+    assert(hit(l,power)==POWER);
+    assert(power.y+28*l.scale < l.screen.y-29*l.scale);
+    assert(power.y-28*l.scale >= l.shell.y);
+    assert(power.y+28*l.scale < l.screen.y-29*l.scale);
+    assert(l.screen.y+324*l.scale <= l.shell.y+l.shell.height);
     assert(l.shell.x >= 0 && l.shell.y >= 0);
     assert(l.shell.x + l.shell.width <= w && l.shell.y + l.shell.height + 10*l.scale <= h);
     assert(hit(l,l.z) == JUMP && hit(l,l.x) == STRETCH);
@@ -26,6 +31,7 @@ static void checkMobile(int w, int h, float left, float top, float right, float 
     float s = l.scale;
     Vector2 power=powerPosition(l);
     assert(hit(l,power)==POWER);
+    assert(power.y+28*l.scale < l.screen.y-29*l.scale);
     assert(power.y-28*s>=top && power.x+28*s<=w-right);
     assert(!CheckCollisionCircleRec(power,28*s,(Rectangle){
         l.screen.x-32*s,l.screen.y-29*s,384*s,353*s}));
@@ -56,6 +62,7 @@ int main(void)
     checkLayout(852,393);
     checkLayout(1280,900);
     checkLayout(500,780);
+    checkLayout(915,412);
     Player player = newPlayer();
     float dt = 1.0f/60;
     update(&player,LEFT|UP,dt);

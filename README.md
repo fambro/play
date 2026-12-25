@@ -6,14 +6,15 @@ A game prototype built for fun in C99 with raylib.
 
 Use up/down and Z to choose **Nuova Partita** (new game) or **Continua**
 (resume). Starting over requires confirmation if a save exists. Press Z
-to replace it or X to cancel. Press P or tap the power button above X
+to replace it or X to cancel. Press P or tap the power button above the screen
 to save and turn off the console. Powering it back on opens the title menu.
 
 Your dog has taken the board game. Five friends are waiting at Bar Gigi.
 Use Z to interact with the bicycle, pick up the bag and enter the bar.
 Look at the prompt next to each character to see when a challenge is
 available. Elia and his father offer optional matches and clues.
-At the end, Z replays the final conversation and X opens the restart prompt.
+The opening cutscene plays automatically. Z advances one scene and X skips to the square.
+At the end, Z replays the final conversation.
 
 ## Briscola
 
@@ -29,8 +30,8 @@ The on-screen controls also accept clicks and taps.
 ## Dialogue and autosave
 
 Press Z to advance a conversation or X to leave it. Speak to an opponent
-again after beating them to hear their new lines. Away from the characters,
-press X to restart, then Z to erase progress or X to cancel.
+again after beating them to hear their new lines. To start over, turn the console off and back on,
+then choose **Nuova Partita** and confirm with Z.
 
 Continua resumes from one autosave slot, including puzzle progress
 and the ending. Older PLAY1 and PLAY2 saves are upgraded when loaded. Desktop builds write
@@ -38,7 +39,7 @@ and the ending. Older PLAY1 and PLAY2 saves are upgraded when loaded. Desktop bu
 Walking is saved every half second, on stopping and on normal exit.
 The web build uses the same key in localStorage, scoped to the current
 browser and origin (including the port). Changes to dialogue, victories
-and card play are saved immediately. Restart and exit prompts are temporary.
+and card play are saved immediately. Exit prompts are temporary.
 An unreadable save is preserved until you explicitly restart.
 
 ## Getting started

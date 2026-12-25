@@ -36,11 +36,6 @@ const Line *dialogueLine(int npc, unsigned wins, int page)
 
 const Line *storyLine(const Piazza *p, int page)
 {
-    static const Line intro[]={
-        {"Tregnago","Ore 20:59. Cinque amici","ti aspettano al Bar Gigi."},
-        {"Tu","Il gioco in scatola","lo porto io. Facile."},
-        {"Tu","Un momento... il cane","ha il mio sacchetto!"}
-    };
     static const Line locked[]={
         {"Tu","Molla il sacchetto!","Ti do un biscotto."},
         {"Cane","Grrr...",""},
@@ -60,7 +55,7 @@ const Line *storyLine(const Piazza *p, int page)
         {"Cane","Bau!",""}
     };
     if (page<1) return NULL;
-    if (p->stage==INTRO) return page<=3 ? &intro[page-1] : NULL;
+    if (p->stage==INTRO) return NULL;
     if (p->stage==ENDING) return page<=7 ? &finale[page-1] : NULL;
     if (p->nearby==DOG && p->stage<READY) return page<=3 ? &locked[page-1] : NULL;
     if (p->nearby==BAR) return page==1 ? &early : NULL;

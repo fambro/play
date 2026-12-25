@@ -186,13 +186,45 @@ void drawTable(RenderTexture2D lcd, const Table *t)
     EndTextureMode();
 }
 
+static void boardGameBox(void)
+{
+    // Raised lid, shaded right edge and a separate base.
+    DrawRectangle(47,20,66,29,deep);
+    for (int i=0;i<9;i++) {
+        DrawRectangle(47+i,18-i,57,29,deep);
+        DrawRectangle(48+i,19-i,55,26,i==0 ? red : RGB(0x802d41));
+        DrawRectangle(48+i,18-i,55,1,gold);
+        DrawRectangle(48+i,37-i,55,2,deep);
+    }
+    DrawRectangle(48,18,55,20,RGB(0xe45240));
+    DrawRectangle(48,38,55,2,deep);
+    DrawRectangle(48,40,55,5,red);
+    DrawRectangle(48,41,55,1,gold);
+    DrawRectangle(51,20,49,16,ivory);
+    // Checkerboard track and two pawns printed on the cover.
+    for (int i=0;i<12;i++)
+        DrawRectangle(52+4*i,32,4,4,i%2 ? gold : felt);
+    for (int i=0;i<2;i++) {
+        int x=60+i*13;
+        Color c=i ? RGB(0x2871a3) : red;
+        DrawCircle(x,24,3,c);
+        DrawRectangle(x-2,26,4,4,c);
+        DrawRectangle(x-4,29,8,2,c);
+        DrawPixel(x-1,23,ivory);
+    }
+    // A loose die in front of the box.
+    DrawRectangle(89,30,17,17,deep);
+    DrawRectangle(90,31,15,15,rim);
+    DrawRectangle(90,31,14,13,ivory);
+    for (int i=0;i<5;i++)
+        DrawRectangle(i==4 ? 96 : 92+(i%2)*8,i==4 ? 37 : 33+(i/2)*8,2,2,ink);
+}
+
 void drawTitle(RenderTexture2D lcd, bool resume, bool available, bool confirm, bool unreadable)
 {
     BeginTextureMode(lcd);
     field();
-    card((Card){COPPE,KING},45,13,false);
-    card((Card){SPADE,THREE},88,13,false);
-    card((Card){DENARI,ACE},67,7,false);
+    boardGameBox();
     for (int x=21;x<160;x+=118) {
         DrawRectangle(x-3,27,7,1,gold);
         DrawRectangle(x,24,1,7,gold);

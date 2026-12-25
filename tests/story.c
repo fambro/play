@@ -201,8 +201,9 @@ static void adventure(void)
     assert(p.stage==ENDING);
     tap(&p,BUTTON_X);
     tap(&p,BUTTON_X);
+    assert(p.stage==FINISHED && p.wins);
     tap(&p,BUTTON_Z);
-    assert(p.stage==INTRO && !p.wins);
+    assert(p.stage==ENDING);
     assert(decodeGame(&p,"PLAY1 148 225 68 112 8 0 0") && p.stage==INTRO);
     assert(decodeGame(&p,"PLAY1 148 225 68 112 8 4 0") && bagAvailable(&p));
     assert(decodeGame(&p,"PLAY1 181 225 68 112 2 0 0 2 1529093356 0 0 0 .01!"));
@@ -217,11 +218,21 @@ static void adventure(void)
     assert(decodeGame(&p,"PLAY2 1 75 178 33 112 1 0 0 0 42 0 0 0 .!"));
     assert(p.nearby==ELIA && p.table.mode==AT_TABLE);
     resume(&p);
-    puts("OK: introduction, bell, dog challenge, pickup, bar, ending, restart and PLAY1 saves");
+    puts("OK: introduction, bell, dog challenge, pickup, bar, ending, replay and PLAY1 saves");
 }
 
 int main(void)
 {
+    Piazza intro=newPiazza();
+    for (int shot=HOME_SHOT;shot<=SQUARE_SHOT;shot++) {
+        assert(intro.page==shot && intro.stage==INTRO);
+        resume(&intro);
+        int frames=0;
+        while (intro.page==shot && frames++<400) updatePiazza(&intro,LEFT,1.0f/60,0);
+        assert(intro.x==MONUMENT_X && intro.y==MONUMENT_Y+33);
+    }
+    assert(intro.stage==SEARCH && intro.page==0);
+    assert(!decodeGame(&intro,"PLAY3 0 148 225 68 112 8 0 4"));
     adventure();
     conversations();
     games();
@@ -238,14 +249,11 @@ int main(void)
     tap(&q,BUTTON_X);
     updatePiazza(&q,LEFT,.25f,0);
     tap(&q,BUTTON_X);
-    assert(q.restart);
-    tap(&q,BUTTON_X);
-    assert(!q.restart && q.wins==3);
-    tap(&q,BUTTON_X);
     tap(&q,BUTTON_Z);
-    autosave(&save,&q,path,0,false);
+    assert(q.wins==3 && q.stage==READY && !q.page);
+    autosave(&save,&q,path,0,true);
     loadGame(&save,&p,path);
-    assert(!save.failed && !p.wins && p.stage==INTRO && p.page==1 && p.x==MONUMENT_X);
+    assert(!save.failed && p.wins==3 && p.stage==READY);
     assert(!decodeGame(&p,"PLAY1 nan 0 0 0 8 0 0"));
     assert(!decodeGame(&p,"PLAY2 invalid"));
     assert(!decodeGame(&p,"PLAY1 148 225 68 112 8 0 3"));
@@ -256,9 +264,9 @@ int main(void)
     autosave(&save,&p,path,3,true);
     loadGame(&save,&q,path);
     assert(save.unreadable);
-    tap(&q,BUTTON_X);
-    tap(&q,BUTTON_X);
-    updatePiazza(&q,BUTTON_Z,0,42);
+    // Only the confirmed New Game action replaces an unreadable slot.
+    q=newPiazza();
+    save=(Save){0};
     autosave(&save,&q,path,0,false);
     loadGame(&save,&q,path);
     assert(!save.unreadable && !save.failed && q.wins==0);

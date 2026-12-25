@@ -14,7 +14,7 @@ Piazza newPiazza(void)
 {
     return (Piazza){.x=MONUMENT_X,.y=MONUMENT_Y+33,
                     .cameraX=MONUMENT_X-WIDTH/2,.cameraY=MONUMENT_Y-80,
-                    .facing=DOWN,.nearby=-1,.stage=INTRO,.page=1};
+                    .facing=DOWN,.nearby=-1,.stage=INTRO,.page=HOME_SHOT};
 }
 
 bool validPosition(float x, float y)
@@ -60,7 +60,6 @@ void locatePlayer(Piazza *p)
 
 void updatePiazza(Piazza *p, int keys, float dt, uint32_t seed)
 {
-    p->restarted=false;
     int press=keys & ~p->previous;
     p->previous=keys;
     if (p->table.mode!=SELECT_OPPONENT) {
@@ -70,18 +69,20 @@ void updatePiazza(Piazza *p, int keys, float dt, uint32_t seed)
         return;
     }
     p->time+=dt;
-    if (p->restart) {
-        if (press & BUTTON_X) p->restart=false;
-        else if (press & BUTTON_Z) {
-            *p=newPiazza();
-            p->restarted=true;
-            p->previous=keys;
+    if (p->stage==INTRO) {
+        // Keep the original three page numbers as cutscene checkpoints.
+        const float duration[]={0,6.0f,3.5f,4.0f};
+        if ((press & (BUTTON_Z|BUTTON_X)) || p->time>=duration[p->page]) {
+            p->time=0;
+            if ((press & BUTTON_X) || p->page==SQUARE_SHOT) {
+                p->stage=SEARCH;
+                p->page=0;
+            } else p->page++;
         }
         return;
     }
     if (p->stage==FINISHED) {
-        if (press & BUTTON_X) p->restart=true;
-        else if (press & BUTTON_Z) {
+        if (press & BUTTON_Z) {
             p->stage=ENDING;
             p->page=1;
         }
@@ -97,7 +98,6 @@ void updatePiazza(Piazza *p, int keys, float dt, uint32_t seed)
         if (!(press & BUTTON_X) && storyLine(p,p->page+1)) p->page++;
         else {
             p->page=0;
-            if (p->stage==INTRO) p->stage=SEARCH;
             if (p->stage==ENDING) p->stage=FINISHED;
         }
         return;
@@ -112,10 +112,7 @@ void updatePiazza(Piazza *p, int keys, float dt, uint32_t seed)
     if (p->x!=x || p->y!=y) p->walk+=dt;
     else p->walk=0;
     locatePlayer(p);
-    if (p->nearby<0) {
-        if (press & BUTTON_X) p->restart=true;
-        return;
-    }
+    if (p->nearby<0) return;
     if (p->nearby==BIKE) {
         if (press & BUTTON_Z) {
             if (p->stage==SEARCH) p->stage=FIRST_RING;
