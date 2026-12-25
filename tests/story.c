@@ -49,7 +49,7 @@ static void resume(Piazza *p)
 static Piazza visit(int npc)
 {
     Piazza p=newPiazza();
-    tap(&p,BUTTON_X);
+    p.page=0;
     p.stage=READY;
     p.x=people[npc].x-16;
     p.y=people[npc].y;
@@ -136,7 +136,7 @@ static void adventure(void)
     for (int i=1;i<=3;i++) {
         assert(p.stage==INTRO && p.page==i);
         resume(&p);
-        tap(&p,BUTTON_Z);
+        while (p.stage==INTRO && p.page==i) updatePiazza(&p,0,1.0f/60,0);
     }
     walk(&p,LEFT,46);
     assert(p.nearby==ELIA);
@@ -352,7 +352,13 @@ int main(void)
         assert(intro.page==shot && intro.stage==INTRO);
         resume(&intro);
         int frames=0;
-        while (intro.page==shot && frames++<600) updatePiazza(&intro,LEFT,1.0f/60,0);
+        const int expected[]={0,540,210,438};
+        while (intro.page==shot && frames<600) {
+            int keys=LEFT | (frames%2 ? BUTTON_X : BUTTON_Z);
+            updatePiazza(&intro,keys,1.0f/60,0);
+            frames++;
+        }
+        assert(frames>=expected[shot] && frames<=expected[shot]+1);
         assert(intro.x==MONUMENT_X && intro.y==MONUMENT_Y+33);
     }
     assert(intro.stage==SEARCH && intro.page==0);

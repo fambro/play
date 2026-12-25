@@ -318,38 +318,82 @@ void drawTable(RenderTexture2D lcd, const Table *t)
     EndTextureMode();
 }
 
+static void mechMini(int cx, int y, bool blue)
+{
+    // One sculpt in two paint schemes, facing the other player.
+    static const char *rows[]={
+        "       #    #   ",
+        "      #HH#  #   ",
+        "  ####APPH####  ",
+        " #HHHA#VV#HHHA# ",
+        " #PPPPA##APPPP# ",
+        " #AAS#HHHP#SAA# ",
+        "  #S#APVVPA#S#  ",
+        " #HP#APPPA#HH###",
+        " #PA##SAS##SSSS#",
+        "  ##AH###HA#### ",
+        "    #S# #S#     ",
+        "   #HP# #PH#    ",
+        "   #PA# #AP#    ",
+        "  #SSH# #HSS#   "
+    };
+    Color paint=blue ? RGB(0x49bbdf) : RGB(0xf15338);
+    Color shade=blue ? RGB(0x356197) : RGB(0xa32e45);
+    Color light=blue ? RGB(0xc1faff) : RGB(0xffac62);
+    Color visor=blue ? gold : RGB(0x81ffea);
+    DrawEllipse(cx,y+29,17,4,deep);
+    DrawEllipse(cx,y+28,15,4,ink);
+    DrawEllipse(cx,y+26,15,4,rim);
+    DrawEllipse(cx,y+26,13,3,RGB(0x606078));
+    for (int j=0;j<14;j++) for (int i=0;i<16;i++) {
+        char c=rows[j][i];
+        if (c==' ') continue;
+        Color color=c=='P' ? paint : c=='A' ? shade : c=='H' ? light :
+                    c=='V' ? visor : c=='S' ? RGB(0x77758d) : ink;
+        DrawRectangle(cx-16+2*(blue ? 15-i : i),y+2*j,2,2,color);
+    }
+}
+
 static void boardGameBox(void)
 {
-    // Raised lid, shaded right edge and a separate base.
-    DrawRectangle(47,20,66,29,deep);
-    for (int i=0;i<9;i++) {
-        DrawRectangle(47+i,18-i,57,29,deep);
-        DrawRectangle(48+i,19-i,55,26,i==0 ? red : RGB(0x802d41));
-        DrawRectangle(48+i,18-i,55,1,gold);
-        DrawRectangle(48+i,37-i,55,2,deep);
+    Color steel=RGB(0x474563), sunset=RGB(0xf35c39);
+    DrawRectangle(45,15,70,31,deep);
+    // Perspective edges of the lid and the recessed lower tray.
+    for (int i=4;i>=0;i--) {
+        DrawRectangle(45+i,14-i,63,30,ink);
+        DrawRectangle(46+i,15-i,61,27,steel);
+        DrawRectangle(46+i,15-i,61,1,ivory);
+        DrawRectangle(46+i,37-i,61,2,ink);
     }
-    DrawRectangle(48,18,55,20,RGB(0xe45240));
-    DrawRectangle(48,38,55,2,deep);
-    DrawRectangle(48,40,55,5,red);
-    DrawRectangle(48,41,55,1,gold);
-    DrawRectangle(51,20,49,16,ivory);
-    // Checkerboard track and two pawns printed on the cover.
-    for (int i=0;i<12;i++)
-        DrawRectangle(52+4*i,32,4,4,i%2 ? gold : felt);
-    for (int i=0;i<2;i++) {
-        int x=60+i*13;
-        Color c=i ? RGB(0x2871a3) : red;
-        DrawCircle(x,24,3,c);
-        DrawRectangle(x-2,26,4,4,c);
-        DrawRectangle(x-4,29,8,2,c);
-        DrawPixel(x-1,23,ivory);
+    DrawRectangle(46,15,61,22,sunset);
+    DrawCircle(93,26,10,gold);
+    for (int i=0;i<7;i++) {
+        int x=46+9*i;
+        int h=3+(i*7)%6;
+        DrawRectangle(x,37-h,7,h,red);
+        DrawRectangle(x+2,35-h,2,2,red);
     }
-    // A loose die in front of the box.
-    DrawRectangle(89,30,17,17,deep);
-    DrawRectangle(90,31,15,15,rim);
-    DrawRectangle(90,31,14,13,ivory);
+    // A walker silhouetted against the setting sun.
+    DrawRectangle(90,20,5,4,ink);
+    DrawRectangle(91,21,3,1,ivory);
+    DrawRectangle(86,23,13,4,ink);
+    DrawRectangle(89,27,7,3,ink);
+    DrawRectangle(83,25,5,2,ink);
+    DrawRectangle(97,26,3,5,ink);
+    for (int i=0;i<7;i++) {
+        DrawRectangle(89-i/2,30+i,4,1,ink);
+        DrawRectangle(93+i/2,30+i,4,1,ink);
+    }
+    DrawRectangle(49,19,32,12,ink);
+    DrawText("MECH",51,20,10,ivory);
+    for (int i=0;i<6;i++) DrawRectangle(57+i*4,40,2,2,gold);
+    mechMini(37,18,false);
+    mechMini(123,18,true);
+    // Loose die in front of the box.
+    DrawRectangle(83,35,14,15,ink);
+    DrawRectangle(84,36,12,12,ivory);
     for (int i=0;i<5;i++)
-        DrawRectangle(i==4 ? 96 : 92+(i%2)*8,i==4 ? 37 : 33+(i/2)*8,2,2,ink);
+        DrawRectangle(i==4 ? 89 : 86+(i%2)*6,i==4 ? 41 : 38+(i/2)*6,2,2,ink);
 }
 
 void drawTitle(RenderTexture2D lcd, bool resume, bool available, bool confirm, bool unreadable)
@@ -361,7 +405,7 @@ void drawTitle(RenderTexture2D lcd, bool resume, bool available, bool confirm, b
 #ifdef PLAY_BUILD
     DrawText(PLAY_BUILD,WIDTH-9-MeasureText(PLAY_BUILD,10),8,10,mint);
 #endif
-    for (int x=21;x<160;x+=118) {
+    for (int x=13;x<160;x+=134) {
         DrawRectangle(x-3,27,7,1,gold);
         DrawRectangle(x,24,1,7,gold);
         DrawRectangle(x-1,26,3,3,gold);

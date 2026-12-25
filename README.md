@@ -13,7 +13,7 @@ Your dog has taken the board game. Five friends are waiting at Bar Gigi.
 Use Z to interact with the bicycle, pick up the bag and enter the bar.
 Look at the prompt next to each character to see when a challenge is
 available. Elia and his father offer optional matches and clues.
-The opening cutscene plays automatically. Z advances one scene and X skips to the square.
+The opening cutscene plays automatically in full. Controls become active on arrival in the square.
 At the end, Z replays the final conversation.
 
 ## Briscola

@@ -59,11 +59,11 @@ static void room(void)
     DrawRectangle(70,54,10,3,gold);
 }
 
-static void caption(const char *first, const char *second)
+static void caption(int y, const char *first, const char *second)
 {
-    DrawRectangle(3,3,154,26,ink);
-    DrawText(first,8,5,10,cream);
-    DrawText(second,8,16,10,cream);
+    DrawRectangle(3,y,154,26,ink);
+    DrawText(first,8,y+2,10,cream);
+    DrawText(second,8,y+13,10,cream);
 }
 
 static void home(float elapsed)
@@ -100,9 +100,11 @@ static void home(float elapsed)
     }
     EndMode2D();
     if (elapsed<3.0f)
-        caption("Mi aspettano tra cinque","minuti al bar da Gigi.");
-    else if (t<3.3f)
-        caption("Devo portare il gioco","da tavolo per la partita");
+        caption(3,"Mi aspettano tra cinque","minuti al bar da Gigi.");
+    else if (t<3.35f)
+        caption(3,"Devo portare il gioco","da tavolo per la partita.");
+    else
+        caption(115,"Hei da dove viene","questo cane?");
 }
 
 static void street(float t)
@@ -165,7 +167,7 @@ static void arrival(Texture2D trees,const Piazza *p)
     Spot dog={x, x<150 ? pathY(x) : travel(x,150,people[DOG].x,MONUMENT_Y+33,people[DOG].y)};
     drawSquare(trees,&shot,dog);
     if (t>=3.55f)
-        caption("Dannazione ho poco tempo","devo recuperare il gioco!");
+        caption(3,"Dannazione ho poco tempo","devo recuperare il gioco!");
 }
 
 void drawIntro(Texture2D trees,const Piazza *p)
@@ -173,6 +175,4 @@ void drawIntro(Texture2D trees,const Piazza *p)
     if (p->page==HOME_SHOT) home(p->time);
     else if (p->page==STREET_SHOT) street(p->time);
     else arrival(trees,p);
-    DrawRectangle(112,129,46,13,ink);
-    DrawText("X Salta",116,130,10,cream);
 }

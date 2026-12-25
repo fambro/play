@@ -17,7 +17,7 @@ static void move(Piazza *p, int keys, int frames)
 int main(void)
 {
     Piazza p=newPiazza();
-    move(&p,BUTTON_X,1);
+    move(&p,0,1200);
     int cx=p.cameraX, cy=p.cameraY;
     move(&p,LEFT,10);
     assert(p.x<MONUMENT_X && p.cameraX==cx && p.cameraY==cy);
@@ -32,7 +32,7 @@ int main(void)
     assert(p.cameraX==MAP_W-WIDTH && p.cameraY==0);
     // From spawn, skirt the plinth and follow the eastern crossing.
     p=newPiazza();
-    move(&p,BUTTON_X,1);
+    move(&p,0,1200);
     move(&p,RIGHT,30);
     move(&p,UP,32);
     move(&p,RIGHT,151);
@@ -44,7 +44,7 @@ int main(void)
     assert(p.nearby==FATHER);
     // Approach the trunk, walk around it, then cross behind the canopy.
     p=newPiazza();
-    move(&p,BUTTON_X,1);
+    move(&p,0,1200);
     Spot tree=trees[0];
     p.x=tree.x;
     p.y=tree.y+15;
@@ -58,7 +58,7 @@ int main(void)
     assert(p.y<=tree.y-5 && p.y>tree.y-7);
     for (int i=0;i<3;i++) {
         p=newPiazza();
-        move(&p,BUTTON_X,1);
+        move(&p,0,1200);
         p.stage=READY;
         p.x=people[i].x-20;
         p.y=people[i].y;
