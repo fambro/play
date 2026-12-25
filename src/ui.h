@@ -16,7 +16,10 @@ Layout layout(float w, float h, const float *insets);
 int hit(Layout l, Vector2 p);
 int input(Layout l);
 
-void drawConsole(Layout l);
+Vector2 powerPosition(Layout l);
+void drawConsole(Layout l, bool on);
+void drawTitle(RenderTexture2D lcd, bool resume, bool available, bool confirm, bool unreadable);
+void drawOff(RenderTexture2D lcd);
 void drawControls(Layout l, int keys);
 RenderTexture2D makeTree(void);
 void drawPiazza(RenderTexture2D lcd, Texture2D treeSprite, const Piazza *p);

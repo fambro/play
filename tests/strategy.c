@@ -12,7 +12,7 @@ static void checkChoices(void)
     g.hand[1][0] = (Card){DENARI,TWO};
     g.hand[1][1] = (Card){BASTONI,ACE};
     g.hand[1][2] = (Card){SPADE,FIVE};
-    assert(chooseCard(&g,BOY) == 1);
+    assert(chooseCard(&g,ELIA) == 1);
     assert(chooseCard(&g,FATHER) == 0);
     assert(chooseCard(&g,DOG) == 2);
     g.table[0].rank = THREE;
@@ -63,7 +63,7 @@ static void checkHidden(const Briscola *g, int index)
 
 static void compare(Strategy a, Strategy b)
 {
-    static const char *names[] = {"Boy","Father","Dog"};
+    static const char *names[] = {"Elia","Father","Dog"};
     int wins = 0, draws = 0, losses = 0, points = 0;
     for (uint32_t seed=0; seed<1000; seed++) {
         for (int seat=0; seat<2; seat++) {
@@ -96,7 +96,7 @@ int main(void)
 {
     checkChoices();
     checkEndgame();
-    compare(FATHER,BOY);
-    compare(DOG,BOY);
+    compare(FATHER,ELIA);
+    compare(DOG,ELIA);
     compare(DOG,FATHER);
 }

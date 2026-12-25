@@ -50,7 +50,7 @@ static void match(Strategy opponent)
 
 int main(void)
 {
-    match(BOY);
+    match(ELIA);
     match(FATHER);
     match(DOG);
     Table t = {.mode=AT_TABLE,.opponent=DOG};

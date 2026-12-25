@@ -2,17 +2,22 @@
 
 A game prototype built for fun in C99 with raylib.
 
-## La partita
+## La Partita: 2026
+
+Use up/down and Z to choose **Nuova Partita** (new game) or **Continua**
+(resume). Starting over requires confirmation if a save exists. Press Z
+to replace it or X to cancel. Press P or tap the power button above X
+to save and turn off the console. Powering it back on opens the title menu.
 
 Your dog has taken the board game. Five friends are waiting at Bar Gigi.
 Use Z to interact with the bicycle, pick up the bag and enter the bar.
 Look at the prompt next to each character to see when a challenge is
-available. The boy and father offer optional matches and clues.
+available. Elia and his father offer optional matches and clues.
 At the end, Z replays the final conversation and X opens the restart prompt.
 
 ## Briscola
 
-Explore the park with the arrows. The boy and the dog are near the monument.
+Explore the park with the arrows. Elia and the dog are near the monument.
 Follow the BAR sign east across the road to find the father at Bar Gigi.
 Press Z to talk or X to start an available challenge. Use left/right to
 choose a card, Z to play it, then Z again to collect the trick. The exposed
@@ -27,8 +32,8 @@ Press Z to advance a conversation or X to leave it. Speak to an opponent
 again after beating them to hear their new lines. Away from the characters,
 press X to restart, then Z to erase progress or X to cancel.
 
-The game resumes automatically from one slot, including puzzle progress
-and the ending. Older PLAY1 saves are upgraded when loaded. Desktop builds write
+Continua resumes from one autosave slot, including puzzle progress
+and the ending. Older PLAY1 and PLAY2 saves are upgraded when loaded. Desktop builds write
 `gblike.save` in the working directory via a temporary file and rename.
 Walking is saved every half second, on stopping and on normal exit.
 The web build uses the same key in localStorage, scoped to the current

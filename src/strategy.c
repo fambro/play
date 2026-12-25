@@ -62,7 +62,7 @@ int chooseCard(const Briscola *g, Strategy strategy)
         if (g->played && beats(hand[i],g->table[0],trump) &&
             (win < 0 || value < cost(hand[win],trump,strategy))) win = i;
     }
-    if (strategy == BOY) return high;
+    if (strategy == ELIA) return high;
     if (strategy == FATHER) return win >= 0 ? win : low;
 
     bool known[4][10];

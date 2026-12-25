@@ -6,6 +6,7 @@
 static void checkLayout(int w, int h)
 {
     Layout l = layout(w,h,NULL);
+    assert(hit(l,powerPosition(l))==POWER);
     assert(l.shell.x >= 0 && l.shell.y >= 0);
     assert(l.shell.x + l.shell.width <= w && l.shell.y + l.shell.height + 10*l.scale <= h);
     assert(hit(l,l.z) == JUMP && hit(l,l.x) == STRETCH);
@@ -23,6 +24,11 @@ static void checkMobile(int w, int h, float left, float top, float right, float 
     float insets[] = {left,top,right,bottom};
     Layout l = layout(w,h,insets);
     float s = l.scale;
+    Vector2 power=powerPosition(l);
+    assert(hit(l,power)==POWER);
+    assert(power.y-28*s>=top && power.x+28*s<=w-right);
+    assert(!CheckCollisionCircleRec(power,28*s,(Rectangle){
+        l.screen.x-32*s,l.screen.y-29*s,384*s,353*s}));
     assert(l.mobile && l.screen.y-29*s >= top);
     assert(l.screen.x-32*s >= left && l.screen.x+352*s <= w-right);
     assert(l.pad.x-90*s >= left && l.x.x+47*s <= w-right);
@@ -42,6 +48,7 @@ int main(void)
 {
     checkMobile(412,915,0,0,0,0);
     checkMobile(412,760,0,0,0,24);
+    checkMobile(412,560,0,0,0,0);
     checkMobile(320,568,0,0,0,0);
     checkMobile(393,852,0,59,0,34);
     checkMobile(852,393,59,0,59,21);

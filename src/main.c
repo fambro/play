@@ -21,7 +21,52 @@ EM_JS(int, mobileInsets, (float *insets), {
 static RenderTexture2D lcd, treeSprite;
 static Piazza piazza;
 static Save save;
+static enum { TITLE, CONFIRM_NEW, PLAYING, OFF } mode = TITLE;
+static bool available, resume;
 static const char savePath[]="gblike.save";
+
+static void advance(int keys, float dt)
+{
+    static int previous;
+    int pressed=keys & ~previous;
+    previous=keys;
+    if (pressed & POWER) {
+        if (mode==PLAYING) autosave(&save,&piazza,savePath,0,true);
+        mode=mode==OFF ? TITLE : OFF;
+        resume=available;
+        return;
+    }
+    if (mode==OFF) return;
+    if (mode==PLAYING) {
+        uint32_t seed=keys & (BUTTON_X|BUTTON_Z) ? GetRandomValue(0,0x7ffffffe) : 0;
+        updatePiazza(&piazza,keys,dt,seed);
+        autosave(&save,&piazza,savePath,dt,false);
+        return;
+    }
+    if (mode==CONFIRM_NEW) {
+        if (pressed & BUTTON_X) {
+            mode=TITLE;
+            resume=available;
+            return;
+        }
+    } else {
+        if (available && (pressed & (UP|DOWN))) resume=!resume;
+        if (!resume && (available || save.unreadable) && (pressed & BUTTON_Z)) {
+            mode=CONFIRM_NEW;
+            return;
+        }
+    }
+    if (!(pressed & BUTTON_Z)) return;
+    if (!resume) {
+        piazza=newPiazza();
+        save=(Save){0};
+        autosave(&save,&piazza,savePath,0,true);
+        available=true;
+    }
+    // Consume the menu confirmation before entering dialogue or a card game.
+    piazza.previous=piazza.table.previous=keys;
+    mode=PLAYING;
+}
 
 static void frame(void)
 {
@@ -38,20 +83,19 @@ static void frame(void)
 #endif
     }
     int keys = input(l);
-    uint32_t seed = keys & (BUTTON_X|BUTTON_Z) ? GetRandomValue(0,0x7ffffffe) : 0;
-    float dt=fminf(GetFrameTime(),0.05f);
-    updatePiazza(&piazza,keys,dt,seed);
-    autosave(&save,&piazza,savePath,dt,false);
-    if (piazza.table.mode == SELECT_OPPONENT) drawPiazza(lcd,treeSprite.texture,&piazza);
+    advance(keys,fminf(GetFrameTime(),0.05f));
+    if (mode==OFF) drawOff(lcd);
+    else if (mode!=PLAYING) drawTitle(lcd,resume,available,mode==CONFIRM_NEW,save.unreadable);
+    else if (piazza.table.mode == SELECT_OPPONENT) drawPiazza(lcd,treeSprite.texture,&piazza);
     else drawTable(lcd,&piazza.table);
 
     BeginDrawing();
-    drawConsole(l);
+    drawConsole(l,mode!=OFF);
     DrawTexturePro(lcd.texture,(Rectangle){0,0,WIDTH,-HEIGHT},l.screen,(Vector2){0},0,WHITE);
     drawControls(l,keys);
-    if (save.failed || save.unreadable) {
+    if (mode!=OFF && save.failed) {
         DrawRectangle(l.screen.x,l.screen.y,l.screen.width,15,MAROON);
-        DrawText(save.unreadable ? "Dati illeggibili: X per azzerare" : "Salvataggio non riuscito",l.screen.x+3,l.screen.y+2,10,WHITE);
+        DrawText("Salvataggio non riuscito",l.screen.x+3,l.screen.y+2,10,WHITE);
     }
     EndDrawing();
 #ifdef PLAY_MONITOR
@@ -63,11 +107,12 @@ int main(void)
 {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT);
 #ifdef PLATFORM_WEB
-    InitWindow(EM_ASM_INT(return window.innerWidth;),EM_ASM_INT(return window.innerHeight;),"PLAY");
+    InitWindow(EM_ASM_INT(return window.innerWidth;),EM_ASM_INT(return window.innerHeight;),"La Partita: 2026");
 #else
-    InitWindow(500,780,"PLAY");
+    InitWindow(500,780,"La Partita: 2026");
 #endif
     loadGame(&save,&piazza,savePath);
+    resume=available=save.last[0]!=0;
     treeSprite = makeTree();
     lcd = LoadRenderTexture(WIDTH,HEIGHT);
     SetTextureFilter(lcd.texture,TEXTURE_FILTER_POINT);
@@ -76,7 +121,7 @@ int main(void)
 #else
     SetTargetFPS(60);
     while (!WindowShouldClose()) frame();
-    autosave(&save,&piazza,savePath,0,true);
+    if (available) autosave(&save,&piazza,savePath,0,true);
     UnloadRenderTexture(treeSprite);
     UnloadRenderTexture(lcd);
     CloseWindow();

@@ -3,7 +3,7 @@
 
 static const Color deep = RGB(0x102e32), felt = RGB(0x206451), mint = RGB(0x95d6a5),
                    gold = RGB(0xffcf61), red = RGB(0xba3646), wood = RGB(0x984326);
-static const char *names[] = {"Ragazzo","Padre","Cane"};
+static const char *names[] = {"Elia","Padre","Cane"};
 static const char *suits[] = {"Denari","Coppe","Spade","Bastoni"};
 static const char *ranks[] = {"2","4","5","6","7","Fante","Cavallo","Re","3","Asso"};
 
@@ -183,5 +183,49 @@ void drawTable(RenderTexture2D lcd, const Table *t)
         label(quit ? "Z Esci" : "Z Rivincita",80,102,ivory);
         label(quit ? "X Continua" : "X Torna alla mappa",80,116,mint);
     }
+    EndTextureMode();
+}
+
+void drawTitle(RenderTexture2D lcd, bool resume, bool available, bool confirm, bool unreadable)
+{
+    BeginTextureMode(lcd);
+    field();
+    card((Card){COPPE,KING},45,13,false);
+    card((Card){SPADE,THREE},88,13,false);
+    card((Card){DENARI,ACE},67,7,false);
+    for (int x=21;x<160;x+=118) {
+        DrawRectangle(x-3,27,7,1,gold);
+        DrawRectangle(x,24,1,7,gold);
+        DrawRectangle(x-1,26,3,3,gold);
+    }
+    const char *title="La Partita:";
+    int x=(WIDTH-MeasureText(title,20))/2;
+    DrawText(title,x,54,20,deep);
+    DrawText(title,x,52,20,ivory);
+    DrawRectangle(30,78,30,1,gold);
+    DrawRectangle(100,78,30,1,gold);
+    label("2026",80,73,gold);
+    if (confirm) {
+        DrawRectangle(8,90,144,44,deep);
+        label("Sostituire la partita?",80,98,ivory);
+        label("Z Si     X Annulla",80,115,gold);
+    } else {
+        DrawRectangle(23,resume ? 108 : 89,114,17,gold);
+        label("Nuova Partita",80,92,resume ? ivory : deep);
+        label("Continua",80,111,!available ? RGB(0x7aab94) : resume ? deep : ivory);
+        DrawText(">",29,resume ? 111 : 92,10,deep);
+        label(unreadable ? "Dati illeggibili" : "Z Conferma",80,128,unreadable ? gold : mint);
+    }
+    EndTextureMode();
+}
+
+void drawOff(RenderTexture2D lcd)
+{
+    BeginTextureMode(lcd);
+    ClearBackground(RGB(0x171929));
+    DrawRing((Vector2){80,54},10,12,-60,240,36,rim);
+    DrawRectangle(79,40,2,13,rim);
+    label("Premi per accendere",80,78,ivory);
+    label("P",80,96,rim);
     EndTextureMode();
 }

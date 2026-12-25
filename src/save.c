@@ -9,9 +9,9 @@
 
 // Store only decisions. Replaying a maximum of forty moves rebuilds hands,
 // scores and public memory without relying on struct layout or AI behaviour.
-static void encode(const Piazza *p, char data[SAVE_SIZE], bool legacy)
+static void encode(const Piazza *p, char data[SAVE_SIZE], int version)
 {
-    int n=legacy ? snprintf(data,SAVE_SIZE,"PLAY1 ") : snprintf(data,SAVE_SIZE,"PLAY2 %d ",(int)p->stage);
+    int n=version==1 ? snprintf(data,SAVE_SIZE,"PLAY1 ") : snprintf(data,SAVE_SIZE,"PLAY%d %d ",version,(int)p->stage);
     n+=snprintf(data+n,SAVE_SIZE-n,"%.9g %.9g %d %d %d %u %d",p->x,p->y,
                    p->cameraX,p->cameraY,p->facing,p->wins,p->page);
     const Table *t=&p->table;
@@ -23,24 +23,31 @@ static void encode(const Piazza *p, char data[SAVE_SIZE], bool legacy)
 
 void encodeGame(const Piazza *p, char data[SAVE_SIZE])
 {
-    encode(p,data,false);
+    encode(p,data,3);
 }
 
 bool decodeGame(Piazza *out, const char *data)
 {
     Piazza p=newPiazza();
-    bool legacy=strncmp(data,"PLAY1 ",6)==0;
+    if (strncmp(data,"PLAY",4) || data[4]<'1' || data[4]>'3' || data[5]!=' ') return false;
+    int version=data[4]-'0';
+    bool legacy=version==1;
     int page, used=0, prefix=6, stage=SEARCH;
-    if (!legacy && (sscanf(data,"PLAY2 %1d %n",&stage,&prefix)!=1 || stage>FINISHED)) return false;
+    if (!legacy && (sscanf(data+6,"%1d %n",&stage,&prefix)!=1 || stage>FINISHED)) return false;
+    if (!legacy) prefix+=6;
     p.stage=stage;
     if (sscanf(data+prefix,"%16f %16f %4d %4d %2d %2u %2d%n",&p.x,&p.y,
                &p.cameraX,&p.cameraY,&p.facing,&p.wins,&page,&used)!=7) return false;
     used+=prefix;
-    bool onBike=legacy && fabsf(p.x-bicycle.x)<15 && fabsf(p.y-bicycle.y)<5;
-    if (!isfinite(p.x) || !isfinite(p.y) || (!validPosition(p.x,p.y) && !onBike) ||
+    // Versions 1 and 2 placed Elia where the bicycle is now.
+    bool oldElia=version<3 && hypotf(p.x-bicycle.x,p.y-bicycle.y)<=22;
+    bool oldBike=version<3 && fabsf(p.x-people[ELIA].x)<=22 && fabsf(p.y-people[ELIA].y)<=15;
+    if (!isfinite(p.x) || !isfinite(p.y) || (!validPosition(p.x,p.y) && !oldElia && !oldBike) ||
         (p.facing!=LEFT && p.facing!=RIGHT && p.facing!=UP && p.facing!=DOWN) ||
         p.wins>7 || page<0) return false;
     locatePlayer(&p);
+    if (oldElia) p.nearby=ELIA;
+    else if (oldBike) p.nearby=BIKE;
     if (legacy && ((p.wins & (1u<<DOG)) || (p.nearby==DOG && data[used]))) p.stage=READY;
     if (legacy && p.nearby<0 && page) return false;
     if (page && !storyLine(&p,page)) return false;
@@ -79,10 +86,14 @@ bool decodeGame(Piazza *out, const char *data)
     }
     // Reject malformed, truncated or noncanonical fields before committing.
     char check[SAVE_SIZE];
-    encode(&p,check,legacy);
+    encode(&p,check,version);
     if (strcmp(data,check)) return false;
-    if (onBike) {
-        p.y=bicycle.y+6;
+    if (oldElia || oldBike) {
+        if (page || data[used] || !validPosition(p.x,p.y)) {
+            Spot target=oldElia ? people[ELIA] : bicycle;
+            p.x=target.x;
+            p.y=target.y+12;
+        }
         locatePlayer(&p);
     }
     if (legacy && !p.wins && !page && !data[used] && p.x==MONUMENT_X && p.y==MONUMENT_Y+33)

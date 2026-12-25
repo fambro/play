@@ -15,7 +15,7 @@ Layout layout(float w, float h, const float *insets)
     float bw = wide ? 800 : 432, bh = wide ? 408 : 720;
     if (insets) {
         // Leave room for the speaker below the controls.
-        float s = fminf(1, fminf(w/bw, h/(wide ? 408 : 620)));
+        float s = fminf(1, fminf(w/bw, h/(wide ? 408 : 680)));
         float cx = left + w/2;
         float cy = top + h - (wide ? 132 : 136)*s;
         float screenCenter = wide ? top+h/2 : (top+cy-90*s)/2;
@@ -34,7 +34,14 @@ Layout layout(float w, float h, const float *insets)
     };
 }
 
-void drawConsole(Layout l)
+Vector2 powerPosition(Layout l)
+{
+    float s=l.scale;
+    bool wide=l.pad.x<l.screen.x;
+    return (Vector2){l.x.x-32*s, wide ? l.screen.y+24*s : l.pad.y-108*s};
+}
+
+void drawConsole(Layout l, bool on)
 {
     ClearBackground(l.mobile ? RGB(0xeadfcd) : RGB(0x242039));
     Rectangle b = l.shell, r = l.screen;
@@ -51,8 +58,8 @@ void drawConsole(Layout l)
     DrawRectangleRounded((Rectangle){r.x-32*s,r.y-26*s,384*s,350*s},.13f,12,rim);
     DrawRectangleRounded((Rectangle){r.x-32*s,r.y-29*s,384*s,350*s},.13f,12,ink);
     DrawRectangleRec((Rectangle){r.x-5*s,r.y-5*s,330*s,298*s},RGB(0x161927));
-    DrawCircleV((Vector2){r.x-19*s,r.y+28*s},5*s,RGB(0x962e52));
-    DrawCircleV((Vector2){r.x-19*s,r.y+27*s},3*s,RGB(0xff6578));
+    DrawCircleV((Vector2){r.x-19*s,r.y+28*s},5*s,on ? RGB(0x962e52) : RGB(0x151427));
+    DrawCircleV((Vector2){r.x-19*s,r.y+27*s},3*s,on ? RGB(0xff6578) : RGB(0x55516a));
     DrawText("PLAY",r.x+128*s,r.y+299*s,16*s,ivory);
     for (int i=0; i<3; i++)
         DrawRectangle(r.x+(105+i*6)*s,r.y+300*s,4*s,12*s,RGB(0xf65e77));

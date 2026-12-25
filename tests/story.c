@@ -123,6 +123,9 @@ static void adventure(void)
         resume(&p);
         tap(&p,BUTTON_Z);
     }
+    walk(&p,LEFT,46);
+    assert(p.nearby==ELIA);
+    walk(&p,RIGHT,46);
     walk(&p,RIGHT,180);
     walk(&p,UP,60);
     assert(p.nearby==BAR);
@@ -136,6 +139,13 @@ static void adventure(void)
     assert(p.page && p.table.mode==SELECT_OPPONENT);
     tap(&p,BUTTON_X);
     walk(&p,LEFT,81);
+    assert(p.nearby==ELIA);
+    tap(&p,BUTTON_Z);
+    assert(!strcmp(storyLine(&p,p.page)->speaker,"Elia"));
+    tap(&p,BUTTON_X);
+    walk(&p,RIGHT,14);
+    walk(&p,UP,36);
+    walk(&p,LEFT,18);
     assert(p.nearby==BIKE);
     walk(&p,BUTTON_Z,60);
     assert(p.stage==FIRST_RING && p.page==1);
@@ -145,7 +155,9 @@ static void adventure(void)
     assert(p.stage==READY);
     resume(&p);
     tap(&p,BUTTON_X);
-    walk(&p,RIGHT,81);
+    walk(&p,RIGHT,18);
+    walk(&p,DOWN,36);
+    walk(&p,RIGHT,67);
     assert(p.nearby==DOG);
     // Play full matches through the input layer, using the dog's policy on both sides.
     for (unsigned seed=1;seed<=32 && !bagAvailable(&p);seed++) {
@@ -195,6 +207,15 @@ static void adventure(void)
     assert(decodeGame(&p,"PLAY1 148 225 68 112 8 4 0") && bagAvailable(&p));
     assert(decodeGame(&p,"PLAY1 181 225 68 112 2 0 0 2 1529093356 0 0 0 .01!"));
     assert(p.stage==READY && p.table.game.played==2);
+    resume(&p);
+    assert(decodeGame(&p,"PLAY2 2 103 225 61 112 1 0 1"));
+    assert(p.nearby==BIKE && p.stage==FIRST_RING);
+    resume(&p);
+    assert(decodeGame(&p,"PLAY2 1 82 178 40 112 1 0 2"));
+    assert(p.nearby==ELIA && p.page==2);
+    resume(&p);
+    assert(decodeGame(&p,"PLAY2 1 75 178 33 112 1 0 0 0 42 0 0 0 .!"));
+    assert(p.nearby==ELIA && p.table.mode==AT_TABLE);
     resume(&p);
     puts("OK: introduction, bell, dog challenge, pickup, bar, ending, restart and PLAY1 saves");
 }

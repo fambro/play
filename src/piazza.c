@@ -2,8 +2,8 @@
 #include "dialogue.h"
 #include <math.h>
 
-const Spot bicycle={101,213};
-const Spot people[3] = {{91,178},{354,186},{193,216}};
+const Spot bicycle={91,178};
+const Spot people[3] = {{101,213},{354,186},{193,216}};
 const Spot trees[TREE_COUNT] = {
     {75,105},{177,98},{201,108},{166,120},{135,113},
     {80,148},{215,151},{109,153},{188,156},

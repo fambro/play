@@ -8,17 +8,21 @@
 EM_JS(int, readPointers, (float *xy), {
     const rect = Module.canvas.getBoundingClientRect();
     let n = 0;
-    for (const p of Module["activePointers"].values()) {
+    const taps = Module["pendingTaps"];
+    for (const [id, point] of Module["activePointers"]) taps.set(id, point);
+    for (const p of taps.values()) {
         HEAPF32[(xy >> 2) + 2*n] = (p.clientX - rect.left)*Module.canvas.width/rect.width;
         HEAPF32[(xy >> 2) + 2*n + 1] = (p.clientY - rect.top)*Module.canvas.height/rect.height;
         if (++n === 8) break;
     }
+    taps.clear();
     return n;
 });
 #endif
 
 int hit(Layout l, Vector2 p)
 {
+    if (CheckCollisionPointCircle(p,powerPosition(l),28*l.scale)) return POWER;
     float dx = (p.x-l.pad.x)/l.scale, dy = (p.y-l.pad.y)/l.scale;
     if (fabsf(dx) < 90 && fabsf(dy) < 90) {
         int keys = 0;
@@ -33,7 +37,7 @@ int hit(Layout l, Vector2 p)
 
 int input(Layout l)
 {
-    int keys = 0;
+    int keys = IsKeyDown(KEY_P) ? POWER : 0;
     const int codes[] = {KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_Z,KEY_X};
     for (int i=0; i<6; i++) if (IsKeyDown(codes[i])) keys |= 1<<i;
 #ifdef PLATFORM_WEB
@@ -59,6 +63,14 @@ static void button(Vector2 center, float s, const char *label, bool held)
 void drawControls(Layout l, int keys)
 {
     float s = l.scale;
+    Vector2 power=powerPosition(l);
+    DrawCircleV(power,23*s,rim);
+    DrawCircleV(power,20*s,ink);
+    power.y -= keys & POWER ? 0 : 3*s;
+    DrawCircleV(power,19*s,RGB(0x48435e));
+    DrawRing(power,9*s,12*s,-60,240,40,ivory);
+    DrawRectangleRec((Rectangle){power.x-1.6f*s,power.y-13*s,3.2f*s,12*s},ivory);
+
     Vector2 p = l.pad;
     DrawCircleV(p,85*s,RGB(0xd9cbbd));
     for (int i=0; i<2; i++) {

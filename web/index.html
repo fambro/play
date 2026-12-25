@@ -2,7 +2,7 @@
 <html lang="it">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PLAY</title>
+<title>La Partita: 2026</title>
 <style>
 body { margin:0; overflow:hidden; background:#242039 }
 canvas { display:block; width:100vw; height:100dvh; touch-action:none; user-select:none; -webkit-touch-callout:none }
@@ -12,22 +12,28 @@ canvas { display:block; width:100vw; height:100dvh; touch-action:none; user-sele
     canvas { position:fixed; inset:0 }
 }
 </style>
-<canvas id="canvas" aria-label="Parco. Frecce per muoversi, Z per parlare, X per sfidare. A briscola Z conferma e X esce."></canvas>
+<canvas id="canvas" aria-label="La Partita: 2026. P per accendere o spegnere. Frecce e Z per il menu. Parco. Frecce per muoversi, Z per parlare, X per sfidare. A briscola Z conferma e X esce."></canvas>
 <script>
 const surface = document.querySelector('canvas');
 var Module = {canvas: surface};
 const pointers = Module["activePointers"] = new Map();
+// Keep a short tap until the next frame, even if the finger has lifted.
+const taps = Module["pendingTaps"] = new Map();
 surface.onpointerdown = e => {
+    taps.set(e.pointerId, e);
     surface.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, e);
 };
 surface.onpointermove = e => {
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, e);
 };
-surface.onpointerup = surface.onpointercancel = surface.onlostpointercapture =
-    e => pointers.delete(e.pointerId);
+surface.onpointerup = surface.onlostpointercapture = e => pointers.delete(e.pointerId);
+surface.onpointercancel = e => {
+    pointers.delete(e.pointerId);
+    taps.delete(e.pointerId);
+};
 surface.oncontextmenu = e => e.preventDefault();
-window.addEventListener('blur', () => pointers.clear());
+window.addEventListener('blur', () => { pointers.clear(); taps.clear(); });
 </script>
 <script src="game.js"></script>
 </html>

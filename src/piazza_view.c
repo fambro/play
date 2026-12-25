@@ -278,8 +278,8 @@ static void actor(int x,int y,int who,int face,int step)
         box(x-1,y-9,3,2,ink);
         return;
     }
-    Color shirt=who==BOY ? blue : who==FATHER ? ivory : RGB(0x238982);
-    Color hair=who==BOY ? red : who==FATHER ? stone : ink;
+    Color shirt=who==ELIA ? blue : who==FATHER ? ivory : RGB(0x238982);
+    Color hair=who==ELIA ? red : who==FATHER ? stone : ink;
     Color skin=RGB(0xffb77e);
     box(x-4,y-5,3,5-step,ink);
     box(x+2,y-5,3,5-(step<0),ink);
@@ -303,7 +303,7 @@ static void actor(int x,int y,int who,int face,int step)
         box(a+2,y-14,2,2,ink);
         if (who==FATHER) box(a-3,y-11,7,2,ink);
     }
-    if (who==BOY) box(x-6,y-16,14,2,red);
+    if (who==ELIA) box(x-6,y-16,14,2,red);
     if (who<0) box(x-3,y-18,4,1,stone);
 }
 
@@ -411,7 +411,7 @@ void drawPiazza(RenderTexture2D lcd,Texture2D treeSprite,const Piazza *p)
         DrawText(line->first,9,y+17,10,ivory);
         DrawText(line->second,9,y+28,10,ivory);
     } else if (p->stage!=FINISHED && p->nearby>=0) {
-        const char *names[]={"Ragazzo","Padre","Cane","Bicicletta","Bar Gigi"};
+        const char *names[]={"Elia","Padre","Cane","Bicicletta","Bar Gigi"};
         const char *hint="Z Parla    X Sfida";
         if (p->nearby==BIKE) hint="Z Suona il campanello";
         if (p->nearby==BAR) hint="Z Entra";
