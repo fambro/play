@@ -11,6 +11,7 @@ OBJECTS = $(addprefix $(OUT)/,$(addsuffix .o,$(MODULES) rglfw))
 FLAGS = -O2 -I$(R) -D_DEFAULT_SOURCE
 DESKTOP = -std=c99 $(FLAGS) -DPLATFORM_DESKTOP_GLFW -I$(R)/external/glfw/include
 EMCC ?= emcc
+WEB_BUILD = $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo local)
 ifeq ($(shell uname),Darwin)
 LIBS = -framework Cocoa -framework OpenGL -framework IOKit -framework CoreVideo -framework QuartzCore
 $(OUT)/rglfw.o: DESKTOP += -x objective-c
@@ -48,7 +49,7 @@ web web-dev: $(R)/raylib.h
 	@command -v "$(EMCC)" >/dev/null || { \
 		echo "Compilatore $(EMCC) assente dal PATH. Su macOS esegui 'brew install emscripten' oppure attiva emsdk_env.sh." >&2; exit 1; }
 	@mkdir -p $(WEB_DIR)
-	"$(EMCC)" -std=gnu99 $(FLAGS) $(WEB_FLAGS) -DPLATFORM_WEB -DGRAPHICS_API_OPENGL_ES2 src/main.c $(SOURCES) \
+	"$(EMCC)" -std=gnu99 $(FLAGS) $(WEB_FLAGS) -DPLAY_BUILD=\"$(WEB_BUILD)\" -DPLATFORM_WEB -DGRAPHICS_API_OPENGL_ES2 src/main.c $(SOURCES) \
 		$(addprefix $(R)/,$(addsuffix .c,$(MODULES))) -sUSE_GLFW=3 \
 		-sALLOW_MEMORY_GROWTH=1 -o $(WEB_DIR)/game.js
 	python3 web/package.py $(WEB_DIR)

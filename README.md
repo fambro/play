@@ -86,9 +86,14 @@ have separate storage. Saves are local and do not sync.
 
 Serve the entire web output over HTTPS or use localhost for testing.
 Relative paths support GitHub Pages project subdirectories. The service
-worker caches the complete game and keeps a release together until all
-its windows close. To pick up an update, open online, close all game tabs
-and app windows, then reopen. Clearing site data also deletes the local save.
+worker caches the complete game. The web title shows the release number
+and Git commit. The app checks for updates on launch, on returning to
+the foreground and when connectivity returns. Once a new build is cached,
+choose **Aggiorna** to save and reload, or **Più tardi** to keep playing.
+A failed save blocks the restart. Other open tabs can reload separately.
+Older installations without the prompt need one extra step after opening
+online. Close all game tabs and app windows, then reopen. Clearing site
+data also deletes the local save.
 
 ## Getting started
 
@@ -98,6 +103,7 @@ and app windows, then reopen. Clearing site data also deletes the local save.
 - `make test-story` runs the full adventure, map, dialogue, replay and save tests without raylib.
 - `make test` also checks movement, jumping, stretching, screen boundaries, and control layout without opening a window.
 - `make test-pwa` checks the manifest, icons, cache contents and version changes using Python 3.
+- `node tests/pwa-update.cjs` runs an optional browser test after `make web`. It requires Playwright with Chromium or `PLAY_CHANNEL=chrome` for installed Chrome.
 - `make web` packages the installable offline game in `build/6.2/web/`. It requires Python 3 and Emscripten with `emcc` on your `PATH`.
 - `make serve` builds the web version and uses Python 3 to serve the game at [localhost](http://localhost:8000).
 

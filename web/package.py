@@ -7,7 +7,7 @@ import sys
 
 source = Path(__file__).parent
 out = Path(sys.argv[1])
-files = ['game.js', 'game.wasm', 'index.html', 'manifest.webmanifest',
+files = ['game.js', 'game.wasm', 'updates.js', 'index.html', 'manifest.webmanifest',
          'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'maskable-512.png']
 worker = (source / 'sw.js').read_text().replace('__FILES__', json.dumps(files))
 revision = hashlib.sha256(worker.encode())

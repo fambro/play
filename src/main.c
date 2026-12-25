@@ -25,6 +25,21 @@ static enum { TITLE, CONFIRM_NEW, PLAYING, OFF } mode = TITLE;
 static bool available, resume;
 static const char savePath[]="gblike.save";
 
+#ifdef PLATFORM_WEB
+// Pause only the tab that requested an update, after flushing its game.
+EMSCRIPTEN_KEEPALIVE int prepareUpdate(int pause)
+{
+    if (!pause) {
+        emscripten_resume_main_loop();
+        return 1;
+    }
+    if (available) autosave(&save,&piazza,savePath,0,true);
+    if (save.failed) return 0;
+    emscripten_pause_main_loop();
+    return 1;
+}
+#endif
+
 static void advance(int keys, float dt)
 {
     static int previous;
@@ -120,6 +135,7 @@ int main(void)
     lcd = LoadRenderTexture(WIDTH,HEIGHT);
     SetTextureFilter(lcd.texture,TEXTURE_FILTER_POINT);
 #ifdef PLATFORM_WEB
+    EM_ASM(Module["gameReady"] = true;);
     emscripten_set_main_loop(frame,0,1);
 #else
     SetTargetFPS(60);

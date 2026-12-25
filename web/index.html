@@ -18,6 +18,19 @@ canvas { display:block; width:100vw; height:100dvh; touch-action:none; user-sele
            padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
     canvas { position:fixed; inset:0 }
 }
+#update {
+    position:fixed; z-index:1; top:max(6px,env(safe-area-inset-top)); left:50%;
+    transform:translateX(-50%); width:max-content; max-width:calc(100% - 32px);
+    padding:8px; border:2px solid #95d6a5; border-radius:12px;
+    background:#102e32; color:#fff9eb; font: bold 14px system-ui;
+    box-shadow:0 3px 0 #161927; text-align:center;
+}
+#update button {
+    border:0; border-radius:8px; padding:10px; font:inherit; cursor:pointer;
+    background:#ffcf61; color:#102e32;
+}
+#update #later { background:transparent; color:#fff9eb }
+#update button:disabled { opacity:.65 }
 </style>
 <canvas id="canvas" aria-label="La Partita: 2026. P per accendere o spegnere. Frecce e Z per il menu. Parco. Frecce per muoversi, Z per parlare, X per sfidare. A briscola Z conferma, X esce, C usa Cambio seme e N usa Non vale! se disponibili."></canvas>
 <script>
@@ -42,11 +55,11 @@ surface.onpointercancel = e => {
 surface.oncontextmenu = e => e.preventDefault();
 window.addEventListener('blur', () => { pointers.clear(); taps.clear(); });
 </script>
+<div id="update" hidden>
+    <div role="status" id="notice"></div>
+    <button id="apply" type="button">Aggiorna</button>
+    <button id="later" type="button">Più tardi</button>
+</div>
 <script src="game.js"></script>
-<script>
-if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'})
-        .catch(error => console.warn('Modalità offline non disponibile', error));
-}
-</script>
+<script src="updates.js"></script>
 </html>

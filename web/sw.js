@@ -11,7 +11,11 @@ self.addEventListener('install', event => {
     })());
 });
 
-// Keep the old JS and Wasm together until the last old client closes.
+// Only the explicit update action replaces a worker with live clients.
+self.addEventListener('message', event => {
+    if (event.data === 'APPLY_UPDATE') event.waitUntil(self.skipWaiting());
+});
+
 self.addEventListener('activate', event => {
     event.waitUntil((async () => {
         for (const key of await caches.keys()) {

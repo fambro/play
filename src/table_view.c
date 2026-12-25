@@ -357,6 +357,10 @@ void drawTitle(RenderTexture2D lcd, bool resume, bool available, bool confirm, b
     BeginTextureMode(lcd);
     field();
     boardGameBox();
+    DrawText("v0.4.0",9,8,10,mint);
+#ifdef PLAY_BUILD
+    DrawText(PLAY_BUILD,WIDTH-9-MeasureText(PLAY_BUILD,10),8,10,mint);
+#endif
     for (int x=21;x<160;x+=118) {
         DrawRectangle(x-3,27,7,1,gold);
         DrawRectangle(x,24,1,7,gold);

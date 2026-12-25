@@ -18,6 +18,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
     worker = package()
     assert worker == package()
+    assert '<script src="updates.js">' in (out / 'index.html').read_text()
+    assert (out / 'updates.js').read_bytes() == (root / 'web/updates.js').read_bytes()
     assert '__REVISION__' not in worker and '__FILES__' not in worker
     manifest = json.loads((out / 'manifest.webmanifest').read_text())
     assert manifest['scope'] == manifest['start_url'] == manifest['id'] == './'
