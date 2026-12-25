@@ -92,7 +92,8 @@ static void frame(void)
     BeginDrawing();
     drawConsole(l,mode!=OFF);
     DrawTexturePro(lcd.texture,(Rectangle){0,0,WIDTH,-HEIGHT},l.screen,(Vector2){0},0,WHITE);
-    drawControls(l,keys);
+    unsigned owned=mode==PLAYING ? piazza.wins & BOTH : 0;
+    drawControls(l,keys,owned,activePowers(&piazza.table));
     if (mode!=OFF && save.failed) {
         DrawRectangle(l.screen.x,l.screen.y,l.screen.width,15,MAROON);
         DrawText("Salvataggio non riuscito",l.screen.x+3,l.screen.y+2,10,WHITE);

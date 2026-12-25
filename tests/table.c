@@ -48,8 +48,54 @@ static void match(Strategy opponent)
     assert(t.mode == SELECT_OPPONENT);
 }
 
+static void abilities(void)
+{
+    Table t=startTable(DOG,42);
+    Briscola *g=&t.game;
+    g->leader=1;
+    g->deck[0].suit=DENARI;
+    g->hand[1][0]=(Card){COPPE,ACE};
+    g->hand[0][0]=(Card){SPADE,TWO};
+    g->hand[0][1]=(Card){DENARI,FOUR};
+    assert(playCard(g,1,0));
+    tap(&t,BUTTON_C);
+    assert(g->played==1 && !t.changedAt && !activePowers(&t));
+    t.powers=BOTH;
+    assert(activePowers(&t)==CHANGE_SUIT);
+    tap(&t,RIGHT);
+    assert(!activePowers(&t)); // Would win without it.
+    tap(&t,LEFT);
+    tap(&t,BUTTON_C);
+    assert(t.changedAt==1 && !activePowers(&t) && previewTrick(&t).winner==0);
+    tap(&t,BUTTON_Z);
+    assert(g->leader==0 && g->score[0]==11 && g->taken[SPADE][TWO]);
+    assert(!g->taken[DENARI][TWO] && !changeSuit(&t));
+    for (int i=0;i<4;i++) {
+        g->leader=0;
+        g->hand[0][0]=(Card){SPADE,TWO};
+        g->hand[1][0]=(Card){SPADE,KING};
+        assert(playCard(g,0,0) && playCard(g,1,0));
+        assert(previewTrick(&t).bite==(i<3));
+        assert(activePowers(&t)==(i==1 ? BLOCK_BITE : 0));
+        tap(&t,BUTTON_O);
+        assert(!activePowers(&t));
+        tap(&t,BUTTON_Z);
+        assert(biteBonus(&t,t.bites)==(i<2 ? 0 : 14));
+    }
+    assert(t.bites==3 && t.blockedAt==3);
+    g->tricks=20;
+    g->score[0]=66; g->score[1]=54;
+    assert(tableResult(&t)==1);
+    g->score[0]=67; g->score[1]=53;
+    assert(tableResult(&t)==BRISCOLA_DRAW);
+    t.mode=RESULT;
+    tap(&t,BUTTON_Z);
+    assert(!t.bites && !t.blockedAt && !t.changedAt && t.powers==BOTH);
+}
+
 int main(void)
 {
+    abilities();
     match(ELIA);
     match(FATHER);
     match(DOG);

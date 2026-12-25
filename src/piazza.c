@@ -63,8 +63,9 @@ void updatePiazza(Piazza *p, int keys, float dt, uint32_t seed)
     int press=keys & ~p->previous;
     p->previous=keys;
     if (p->table.mode!=SELECT_OPPONENT) {
+        p->table.powers=p->wins & BOTH;
         updateTable(&p->table,keys,dt,seed);
-        if (p->table.mode==RESULT && briscolaResult(&p->table.game)==0)
+        if (p->table.mode==RESULT && tableResult(&p->table)==0)
             p->wins |= 1u<<p->table.opponent;
         return;
     }
@@ -131,6 +132,7 @@ void updatePiazza(Piazza *p, int keys, float dt, uint32_t seed)
         p->page=1;
     } else if (press & BUTTON_X) {
         p->table=startTable(p->nearby,seed);
+        p->table.powers=p->wins & BOTH;
         p->table.previous=keys;
     }
 }

@@ -3,9 +3,20 @@
 #include <math.h>
 #include "../src/ui.h"
 
+static void checkPowers(Layout l)
+{
+    Rectangle c=abilityRect(l,CHANGE_SUIT),o=abilityRect(l,BLOCK_BITE);
+    assert(!CheckCollisionRecs(c,o));
+    assert(!CheckCollisionCircleRec(powerPosition(l),28*l.scale,o));
+    assert(c.x>=l.shell.x && c.y>=l.shell.y && c.y+c.height<=l.screen.y-29*l.scale);
+    assert(hit(l,(Vector2){c.x+c.width/2,c.y+c.height/2})==BUTTON_C);
+    assert(hit(l,(Vector2){o.x+o.width/2,o.y+o.height/2})==BUTTON_O);
+}
+
 static void checkLayout(int w, int h)
 {
     Layout l = layout(w,h,NULL);
+    checkPowers(l);
     Vector2 power=powerPosition(l);
     assert(hit(l,power)==POWER);
     assert(power.y+28*l.scale < l.screen.y-29*l.scale);
@@ -29,6 +40,7 @@ static void checkMobile(int w, int h, float left, float top, float right, float 
     float insets[] = {left,top,right,bottom};
     Layout l = layout(w,h,insets);
     float s = l.scale;
+    checkPowers(l);
     Vector2 power=powerPosition(l);
     assert(hit(l,power)==POWER);
     assert(power.y+28*l.scale < l.screen.y-29*l.scale);

@@ -13,6 +13,7 @@ typedef struct {
 } Layout;
 
 Layout layout(float w, float h, const float *insets);
+Rectangle abilityRect(Layout l, unsigned power);
 int hit(Layout l, Vector2 p);
 int input(Layout l);
 
@@ -20,7 +21,7 @@ Vector2 powerPosition(Layout l);
 void drawConsole(Layout l, bool on);
 void drawTitle(RenderTexture2D lcd, bool resume, bool available, bool confirm, bool unreadable);
 void drawOff(RenderTexture2D lcd);
-void drawControls(Layout l, int keys);
+void drawControls(Layout l, int keys, unsigned owned, unsigned active);
 RenderTexture2D makeTree(void);
 void drawActor(int x,int y,int who,int face,int step);
 void drawBag(int x,int y);

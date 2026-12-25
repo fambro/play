@@ -27,6 +27,9 @@ static void resume(Piazza *p)
     if (a->mode!=SELECT_OPPONENT) {
         assert(a->opponent==b->opponent && a->selected==b->selected);
         assert(a->wag==b->wag && a->growl==b->growl && a->scratch==b->scratch);
+        assert(a->changedAt==b->changedAt && a->blockedAt==b->blockedAt);
+        assert(a->bites==b->bites && a->classic==b->classic);
+        assert(activePowers(a)==activePowers(b) && tableResult(a)==tableResult(b));
         assert(a->game.leader==b->game.leader);
         assert(a->game.remaining==b->game.remaining);
         for (int i=0;i<2;i++) {
@@ -100,7 +103,7 @@ static void games(void)
                 resume(&p);
             }
             assert(p.table.mode==RESULT);
-            if (g->score[0]>60) wins |= 1u<<i;
+            if (tableResult(&p.table)==0) wins |= 1u<<i;
             assert(p.wins==wins);
             tap(&p,round ? BUTTON_X : BUTTON_Z);
             resume(&p);
@@ -160,7 +163,7 @@ static void adventure(void)
     walk(&p,RIGHT,67);
     assert(p.nearby==DOG);
     // Play full matches through the input layer, using the dog's policy on both sides.
-    for (unsigned seed=1;seed<=32 && !bagAvailable(&p);seed++) {
+    for (unsigned seed=1;seed<=128 && !bagAvailable(&p);seed++) {
         updatePiazza(&p,BUTTON_X,0,seed);
         tap(&p,0);
         assert(p.table.mode==AT_TABLE);
@@ -177,7 +180,7 @@ static void adventure(void)
             tap(&p,BUTTON_Z);
         }
         assert(p.table.mode==RESULT);
-        assert(bagAvailable(&p)==(p.table.game.score[0]>60));
+        assert(bagAvailable(&p)==(p.table.game.score[0]>p.table.game.score[1]+biteBonus(&p.table,p.table.bites)));
         tap(&p,BUTTON_X);
     }
     assert(bagAvailable(&p));
@@ -221,8 +224,47 @@ static void adventure(void)
     puts("OK: introduction, bell, dog challenge, pickup, bar, ending, replay and PLAY1 saves");
 }
 
+static void abilityReplay(void)
+{
+    bool after=false, before=false;
+    for (unsigned seed=1;seed<100 && !(after && before);seed++) {
+        Piazza p=visit(DOG);
+        p.wins=BOTH;
+        tap(&p,BUTTON_X);
+        updatePiazza(&p,BUTTON_X,0,seed);
+        tap(&p,0);
+        Table *t=&p.table;
+        while (t->mode==AT_TABLE) {
+            Briscola *g=&t->game;
+            if (activePowers(t)==BLOCK_BITE) {
+                tap(&p,BUTTON_O);
+                resume(&p);
+            } else if (activePowers(t)==CHANGE_SUIT) {
+                tap(&p,BUTTON_C);
+                if (t->blockedAt) after=true;
+                else before=true;
+                resume(&p);
+            } else if (g->played==2) {
+                tap(&p,BUTTON_Z);
+                resume(&p);
+            } else if (g->leader ^ g->played) updatePiazza(&p,0,1,0);
+            else tap(&p,BUTTON_Z);
+        }
+        assert(t->mode==RESULT);
+        tap(&p,BUTTON_Z);
+        assert(!t->blockedAt && !t->changedAt && !t->bites);
+    }
+    assert(after && before);
+    Piazza p;
+    assert(decodeGame(&p,"PLAY3 3 181 225 68 112 2 3 0 2 1529093356 0 0 0 .01!"));
+    assert(p.table.classic && !activePowers(&p.table));
+    resume(&p);
+    puts("OK: both power orders, effects before and after collection, classic saves");
+}
+
 int main(void)
 {
+    abilityReplay();
     Piazza intro=newPiazza();
     for (int shot=HOME_SHOT;shot<=SQUARE_SHOT;shot++) {
         assert(intro.page==shot && intro.stage==INTRO);

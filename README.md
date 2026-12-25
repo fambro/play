@@ -27,6 +27,26 @@ the middle-left slot and you play in the middle-right slot. X opens the exit
 prompt. After 20 tricks press Z for a rematch or X to return to the map.
 The on-screen controls also accept clicks and taps.
 
+## Boss and abilities
+
+The dog gets **+14** on each of its first three tricks worth at least four
+card points. The bones track those tricks. Gold means scored, crossed means
+cancelled. Bonuses are included in the dog's score. Highest total after 20
+tricks wins. The player cannot learn this power.
+
+Beating Elia and his father unlocks two console buttons. Each lights up only
+when usable. Click, tap or press the corresponding key once per match.
+
+- **C · Cambio seme** plays the selected losing reply as trump if the lead
+  is off-trump and the trick totals at least 10 points. The original suit
+  remains in card memory.
+- **O · Osso buco** cancels a pending dog bonus before Z collects the trick.
+  The dog still takes the cards and leads next.
+
+With both unlocked, using Cambio seme also cancels one dog bonus, past or
+future. It leaves the manual Osso buco available. Rematches refresh both.
+Matches already in progress in PLAY1–PLAY3 saves finish under classic rules.
+
 ## Dialogue and autosave
 
 Press Z to advance a conversation or X to leave it. Speak to an opponent
@@ -42,13 +62,30 @@ browser and origin (including the port). Changes to dialogue, victories
 and card play are saved immediately. Exit prompts are temporary.
 An unreadable save is preserved until you explicitly restart.
 
+## Install and play offline
+
+Open the game once online using the same address you use for your save.
+In a browser that supports installation, choose the install option in the
+address bar or browser menu. On iPhone and iPad, use Safari's Share menu
+and choose **Add to Home Screen**. Launch the installed game once online
+before disconnecting. Browser profiles, devices and standalone apps can
+have separate storage. Saves are local and do not sync.
+
+Serve the entire web output over HTTPS or use localhost for testing.
+Relative paths support GitHub Pages project subdirectories. The service
+worker caches the complete game and keeps a release together until all
+its windows close. To pick up an update, open online, close all game tabs
+and app windows, then reopen. Clearing site data also deletes the local save.
+
 ## Getting started
 
 - `make run` builds and launches the desktop version.
 - `make test-briscola` checks the two-player Briscola rules and compares the three opponents with a C99 compiler only. Each pair plays the same 1,000 deals twice, swapping seats. Results are reported from the first opponent’s perspective.
+- `make test-boss` compares four unlock combinations over 160,000 games against the dog using the father’s strategy.
 - `make test-story` runs the full adventure, map, dialogue, replay and save tests without raylib.
 - `make test` also checks movement, jumping, stretching, screen boundaries, and control layout without opening a window.
-- `make web` generates HTML, JavaScript, and WebAssembly files in `build/6.2/web/`. It requires Emscripten with `emcc` on your `PATH`.
+- `make test-pwa` checks the manifest, icons, cache contents and version changes using Python 3.
+- `make web` packages the installable offline game in `build/6.2/web/`. It requires Python 3 and Emscripten with `emcc` on your `PATH`.
 - `make serve` builds the web version and uses Python 3 to serve the game at [localhost](http://localhost:8000).
 
 If the local copy of raylib is missing, Make downloads it from GitHub.

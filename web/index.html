@@ -2,6 +2,13 @@
 <html lang="it">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#242039">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="La Partita">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <title>La Partita: 2026</title>
 <style>
 body { margin:0; overflow:hidden; background:#242039 }
@@ -12,7 +19,7 @@ canvas { display:block; width:100vw; height:100dvh; touch-action:none; user-sele
     canvas { position:fixed; inset:0 }
 }
 </style>
-<canvas id="canvas" aria-label="La Partita: 2026. P per accendere o spegnere. Frecce e Z per il menu. Parco. Frecce per muoversi, Z per parlare, X per sfidare. A briscola Z conferma e X esce."></canvas>
+<canvas id="canvas" aria-label="La Partita: 2026. P per accendere o spegnere. Frecce e Z per il menu. Parco. Frecce per muoversi, Z per parlare, X per sfidare. A briscola Z conferma, X esce, C usa Cambio seme e O usa Osso buco se disponibili."></canvas>
 <script>
 const surface = document.querySelector('canvas');
 var Module = {canvas: surface};
@@ -36,4 +43,10 @@ surface.oncontextmenu = e => e.preventDefault();
 window.addEventListener('blur', () => { pointers.clear(); taps.clear(); });
 </script>
 <script src="game.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'})
+        .catch(error => console.warn('Modalità offline non disponibile', error));
+}
+</script>
 </html>

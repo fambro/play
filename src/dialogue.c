@@ -10,20 +10,20 @@ const Line *dialogueLine(int npc, unsigned wins, int page)
              {"Elia","Briscola. Se mi batti,","ti svelo un suo tic."}},
             {{"Elia","Due squilli per giocare.","Poi guarda la coda."},
              {"Elia","Se scodinzola, ha una","briscola in mano."},
-             {"Tu","E io che pensavo fosse","felice di vedermi."}}
+             {"Elia","Cambio seme: premi C","per fare briscola."}}
         },
         [FATHER] = {
             {{"Padre","Gli ho insegnato io","a giocare."},
              {"Tu","A Elia?", ""},
              {"Padre","Al cane. Battimi e ti","dico come si tradisce."}},
             {{"Padre","Se si gratta un orecchio,","ha un asso o un tre."},
-             {"Tu","E il collare antipulci?", ""},
-             {"Padre","Dodici euro buttati.", ""}}
+             {"Padre","Osso buco: premi O","per fermare un morso."},
+             {"Padre","Con Cambio seme","ne fermi un altro!"}}
         },
         [DOG] = {
             {{"Tu","Ridammi il sacchetto!","Mi aspettano al bar."},
              {"Cane","Grrr...", ""},
-             {"Tu","Va bene, una partita.","Ma stavolta mescolo io."}},
+             {"Tu","Tre morsi da 14 punti","su prese da 4 o piu?!"}},
             {{"Tu","Preso il sacchetto!","Corro al Bar Gigi."},
              {"Cane","Bau!", ""},
              {"Tu","No, niente rivincita.","Mi aspettano al bar!"}}

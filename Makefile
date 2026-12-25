@@ -18,7 +18,7 @@ else
 LIBS = -lGL -lm -lpthread -ldl -lX11
 endif
 
-.PHONY: all run dev web web-dev serve serve-dev test test-story test-briscola clean
+.PHONY: all run dev web web-dev serve serve-dev test test-pwa test-story test-briscola test-boss clean
 all: $(OUT)/play
 
 vendor/raylib-6.2/src/raylib.h:
@@ -51,7 +51,7 @@ web web-dev: $(R)/raylib.h
 	"$(EMCC)" -std=gnu99 $(FLAGS) $(WEB_FLAGS) -DPLATFORM_WEB -DGRAPHICS_API_OPENGL_ES2 src/main.c $(SOURCES) \
 		$(addprefix $(R)/,$(addsuffix .c,$(MODULES))) -sUSE_GLFW=3 \
 		-sALLOW_MEMORY_GROWTH=1 -o $(WEB_DIR)/game.js
-	cp web/index.html $(WEB_DIR)/
+	python3 web/package.py $(WEB_DIR)
 
 serve: web
 serve-dev: web-dev
@@ -67,6 +67,11 @@ test-briscola:
 	$(CC) -std=c99 -Wall -Wextra -pedantic tests/table.c $(CARDS) -o $(OUT)/test-table
 	./$(OUT)/test-table
 
+test-boss:
+	@mkdir -p $(OUT)
+	$(CC) -std=c99 -O2 -Wall -Wextra -pedantic tests/boss.c $(CARDS) -o $(OUT)/test-boss
+	./$(OUT)/test-boss
+
 test-story:
 	@mkdir -p $(OUT)
 	$(CC) -std=c99 -Wall -Wextra -pedantic tests/piazza.c $(WORLD) -lm -o $(OUT)/test-piazza
@@ -74,7 +79,10 @@ test-story:
 	$(CC) -std=c99 -Wall -Wextra -pedantic tests/story.c $(WORLD) -lm -o $(OUT)/test-story
 	./$(OUT)/test-story
 
-test: test-briscola test-story $(OBJECTS)
+test-pwa:
+	python3 tests/pwa.py
+
+test: test-briscola test-story test-pwa $(OBJECTS)
 	@mkdir -p $(OUT)
 	$(CC) $(DESKTOP) -Wall -Wextra tests/game.c src/game.c src/scene.c $(SOURCES) $(OBJECTS) $(LIBS) -o $(OUT)/test
 	./$(OUT)/test

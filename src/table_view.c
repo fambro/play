@@ -121,7 +121,7 @@ static void match(const Table *t)
     DrawRectangle(0,0,160,28,deep);
     portrait(5,2,2,t->opponent,t);
     DrawText(names[t->opponent],35,3,10,ivory);
-    DrawText(TextFormat("%d pt",g->score[1]),35,15,10,gold);
+    DrawText(TextFormat("%d pt",g->score[1]+biteBonus(t,t->bites)),35,15,10,gold);
     label("Tu",138,3,ivory);
     label(TextFormat("%d pt",g->score[0]),138,15,gold);
     label("Briscola",96,3,mint);
@@ -134,23 +134,50 @@ static void match(const Table *t)
         for (int i=0; i<4; i++) DrawRectangle(9,39+i*7,3,3,gold);
         card(trump,14,33,false);
     }
-    label("Mazzo",139,40,mint);
-    label(TextFormat("%d",g->remaining),139,52,ivory);
+    bool boss=t->opponent==DOG && !t->classic;
+    if (boss) {
+        int scored=biteBonus(t,t->bites)/BITE_POINTS;
+        for (int i=0;i<MAX_BITES;i++) {
+            int x=125+i*13;
+            Color c=i>=t->bites ? ivory : i<scored ? gold : deep;
+            DrawRectangle(x-3,35,7,3,c);
+            for (int j=-1;j<=1;j+=2) {
+                DrawRectangle(x+3*j-1,33,3,7,c);
+                DrawPixel(x+5*j,34,c);
+                DrawPixel(x+5*j,38,c);
+            }
+            if (i>=scored && i<t->bites) DrawLine(x-4,40,x+4,32,mint);
+        }
+        label(TextFormat("+%d",biteBonus(t,t->bites)),139,42,gold);
+    }
+    label("Mazzo",139,boss ? 53 : 40,mint);
+    label(TextFormat("%d",g->remaining),139,boss ? 63 : 52,ivory);
     for (int i=0; i<2; i++) {
         // Opponent always on the left, player on the right.
         int x = (g->leader ^ i) ? 54 : 88;
-        if (i<g->played) card(g->table[i],x,33,false);
+        if (i<g->played) {
+            Card shown=g->table[i];
+            if (i==1 && t->changedAt==g->tricks+1) shown.suit=trump.suit;
+            card(shown,x,33,false);
+        }
         else DrawRectangleLines(x,33,27,35,RGB(0x488d71));
     }
 
     bool turn = g->played<2 && (g->leader ^ g->played)==0;
     DrawRectangle(0,74,160,14,deep);
     if (g->played==2) {
-        Card a = g->table[0], b = g->table[1];
-        int winner = g->leader ^ beats(b,a,trump.suit);
-        label(TextFormat("%s +%d    Z Raccogli",winner ? names[t->opponent] : "Tu",
-                         cardPoints(a)+cardPoints(b)),80,76,gold);
-    } else if (turn) label(g->played ? "Rispondi" : "Apri tu",80,76,ivory);
+        Trick trick=previewTrick(t);
+        const char *who=trick.winner ? names[t->opponent] : "Tu";
+        if (trick.bite) {
+            bool stopped=t->blockedAt==g->tricks+1 ||
+                         biteBonus(t,t->bites+1)==biteBonus(t,t->bites);
+            label(TextFormat("Cane +%d   %s",trick.points,
+                  stopped ? "Morso parato" : "Morso +14"),80,76,gold);
+        } else label(TextFormat("%s +%d    Z Raccogli",who,trick.points),80,76,gold);
+    } else if (turn) {
+        if (activePowers(t)&CHANGE_SUIT) label("C Cambio seme",80,76,mint);
+        else label(g->played ? "Rispondi" : "Apri tu",80,76,ivory);
+    }
     else label(t->growl ? "GRR!" : TextFormat("%s pensa...",names[t->opponent]),80,76,gold);
 
     int n = g->count[0];
@@ -162,7 +189,11 @@ static void match(const Table *t)
     if (turn) {
         Card c = g->hand[0][t->selected];
         label(TextFormat("%s di %s   Z Gioca",ranks[c.rank],suits[c.suit]),80,133,ivory);
-    } else label(TextFormat("Presa %d/20    X Esci",g->tricks+1),80,133,mint);
+    } else if (activePowers(t)&BLOCK_BITE) label("O Osso buco   Z Prendi",80,133,gold);
+    else if (t->changedAt==g->tricks+1)
+        label(t->powers==BOTH && boss ? "Cambio + scudo" : "Cambio seme",80,133,mint);
+    else if (previewTrick(t).bite) label("Z Raccogli",80,133,mint);
+    else label(TextFormat("Presa %d/20    X Esci",g->tricks+1),80,133,mint);
 }
 
 void drawTable(RenderTexture2D lcd, const Table *t)
@@ -174,11 +205,16 @@ void drawTable(RenderTexture2D lcd, const Table *t)
     else {
         const Briscola *g = &t->game;
         bool quit = t->mode == CONFIRM_EXIT;
-        int result = briscolaResult(g);
+        int result = tableResult(t);
         portrait(65,13,3,t->opponent,t);
         label(quit ? "Lasci la partita?" : result == 0 ? "Hai vinto!" :
               result == 1 ? "Hai perso!" : "Pareggio",80,59,gold);
-        label(TextFormat("Tu %d   %s %d",g->score[0],names[t->opponent],g->score[1]),80,76,ivory);
+        label(TextFormat("Tu %d   %s %d",g->score[0],names[t->opponent],
+                         g->score[1]+biteBonus(t,t->bites)),80,73,ivory);
+        if (!quit && result==0 && t->opponent!=DOG)
+            label(t->opponent==ELIA ? "C  Cambio seme" : "O  Osso buco",80,85,mint);
+        else if (!quit && t->opponent==DOG && !t->classic)
+            label(TextFormat("Morsi inclusi: +%d",biteBonus(t,t->bites)),80,85,mint);
         DrawRectangle(13,98,134,33,deep);
         label(quit ? "Z Esci" : "Z Rivincita",80,102,ivory);
         label(quit ? "X Continua" : "X Torna alla mappa",80,116,mint);

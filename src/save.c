@@ -17,19 +17,21 @@ static void encode(const Piazza *p, char data[SAVE_SIZE], int version)
     const Table *t=&p->table;
     if (t->mode==SELECT_OPPONENT) return;
     const Briscola *g=&t->game;
+    if (version>=4)
+        n+=snprintf(data+n,SAVE_SIZE-n," %d %d %d",t->classic,t->changedAt,t->blockedAt);
     snprintf(data+n,SAVE_SIZE-n," %d %" PRIu32 " %d %d %d .%s!",
              (int)t->opponent,g->dealSeed,g->starter,g->tricks,t->selected,g->moves);
 }
 
 void encodeGame(const Piazza *p, char data[SAVE_SIZE])
 {
-    encode(p,data,3);
+    encode(p,data,4);
 }
 
 bool decodeGame(Piazza *out, const char *data)
 {
     Piazza p=newPiazza();
-    if (strncmp(data,"PLAY",4) || data[4]<'1' || data[4]>'3' || data[5]!=' ') return false;
+    if (strncmp(data,"PLAY",4) || data[4]<'1' || data[4]>'4' || data[5]!=' ') return false;
     int version=data[4]-'0';
     bool legacy=version==1;
     int page, used=0, prefix=6, stage=SEARCH;
@@ -63,6 +65,12 @@ bool decodeGame(Piazza *out, const char *data)
         int npc, starter, tricks, selected, offset=0;
         uint64_t seed;
         const char *rest=data+used;
+        int classic=1, change=0, block=0, extra=0;
+        if (version>=4) {
+            if (sscanf(rest," %1d %2d %2d%n",&classic,&change,&block,&extra)!=3 ||
+                classic>1 || change<0 || block<0 || change>20 || block>20) return false;
+            rest+=extra;
+        }
         if (page || sscanf(rest," %2d %10" SCNu64 " %2d %2d %2d .%n",
             &npc,&seed,&starter,&tricks,&selected,&offset)!=5 || !offset ||
             npc!=p.nearby || npc<0 || npc>DOG || (npc==DOG && p.stage<READY) || seed>UINT32_MAX || starter<0 || starter>1 ||
@@ -73,15 +81,26 @@ bool decodeGame(Piazza *out, const char *data)
         if (n>40 || n<2*tricks || n>2*tricks+2) return false;
         Table *t=&p.table;
         t->opponent=npc;
-        t->mode=tricks==20 ? RESULT : AT_TABLE;
-        t->selected=selected;
+        t->mode=AT_TABLE;
+        t->powers=p.wins & BOTH;
+        t->classic=classic;
         t->delay=.7f;
         Briscola *g=&t->game;
         *g=dealBriscola((uint32_t)seed,starter);
         for (int i=0;i<n;i++) {
-            if (!playCard(g,g->leader ^ g->played,moves[i]-'0')) return false;
-            if (g->played==2 && g->tricks<tricks) collectTrick(g);
+            int index=moves[i]-'0';
+            if (g->played==1 && change==g->tricks+1) {
+                t->selected=index;
+                if (!changeSuit(t)) return false;
+            } else if (!playCard(g,g->leader ^ g->played,index)) return false;
+            if (g->played==2) {
+                if (block==g->tricks+1 && !blockBite(t)) return false;
+                if (g->tricks<tricks && !takeTrick(t)) return false;
+            }
         }
+        if (t->changedAt!=change || t->blockedAt!=block) return false;
+        t->mode=tricks==20 ? RESULT : AT_TABLE;
+        t->selected=selected;
         if (g->played<2 && tricks<20 && selected>=g->count[0] &&
             (g->leader ^ g->played)==0) return false;
         tableSignals(t);
