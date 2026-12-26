@@ -71,7 +71,7 @@ static void button(Vector2 center, float s, const char *label, bool held)
     DrawText(label,center.x-MeasureText(label,size)/2,center.y-size/2,size,ivory);
 }
 
-static void abilityButton(Layout l,unsigned power,bool active)
+static void abilityButton(Layout l,unsigned power,bool active,bool used)
 {
     Rectangle r=abilityRect(l,power);
     float s=l.scale;
@@ -90,17 +90,26 @@ static void abilityButton(Layout l,unsigned power,bool active)
     size=15*s;
     while (size>10 && MeasureText(name,size)>91*s) size--;
     DrawText(name,r.x+39*s,r.y+(r.height-size)/2,size,fg);
+    if (used) {
+        Vector2 start={r.x+9*s,r.y+r.height-8*s};
+        Vector2 end={r.x+r.width-9*s,r.y+8*s};
+        DrawLineEx(start,end,5*s,ivory);
+        DrawLineEx(start,end,3*s,RGB(0xad2945));
+    }
 }
 
-void drawControls(Layout l, int keys, unsigned owned, unsigned active, unsigned flash)
+void drawControls(Layout l, int keys, unsigned owned, const Table *table)
 {
+    unsigned active=activePowers(table) & owned;
+    unsigned used=usedPowers(table);
+    unsigned flash=active & ~table->hintsSeen;
     if (flash && (int)(GetTime()*4)%2) {
         Rectangle r=abilityRect(l,flash);
         DrawRectangleRounded((Rectangle){r.x-3*l.scale,r.y-3*l.scale,
             r.width+6*l.scale,r.height+6*l.scale},.52f,8,ivory);
     }
-    if (owned & CHANGE_SUIT) abilityButton(l,CHANGE_SUIT,active & CHANGE_SUIT);
-    if (owned & NON_VALE) abilityButton(l,NON_VALE,active & NON_VALE);
+    if (owned & CHANGE_SUIT) abilityButton(l,CHANGE_SUIT,active & CHANGE_SUIT,used & CHANGE_SUIT);
+    if (owned & NON_VALE) abilityButton(l,NON_VALE,active & NON_VALE,used & NON_VALE);
     float s = l.scale;
     Vector2 power=powerPosition(l);
     DrawCircleV(power,23*s,rim);

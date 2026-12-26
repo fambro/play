@@ -146,7 +146,8 @@ static void lesson(const Table *t)
         DrawLine(99,78,123,48,red);
         label(t->changedAt==g->tricks+1 ? "Cambio seme annullato!" :
               "Briscola annullata!",80,90,ivory);
-        label(TextFormat("Prendo io %d punti!",previewTrick(t).points),80,103,gold);
+        int points=previewTrick(t).points;
+        label(points ? TextFormat("Prendo io %d punti!",points) : "Tocca di nuovo a me!",80,103,gold);
     } else if (t->mode==ELIA_DEMO) {
         Card original=t->game.table[1], changed=original;
         changed.suit=t->game.deck[0].suit;
@@ -163,8 +164,8 @@ static void lesson(const Table *t)
         label(names[t->opponent],80,43,gold);
         if (t->mode==CHALLENGE) {
             label(elia ? "Cambio seme!" : "Non vale!",80,57,gold);
-            label(elia ? "Una volta a partita" : "Da 4 punti in su",80,70,ivory);
-            label(elia ? "rendo una carta briscola." : "annullo una briscola!",80,82,ivory);
+            label(elia ? "Una volta a partita" : "Al primo taglio",80,70,ivory);
+            label(elia ? "rendo una carta briscola." : "annullo la tua briscola!",80,82,ivory);
             if (!elia) label("Una volta a partita.",80,94,ivory);
             label("Battimi e ti insegno!",80,107,mint);
         } else {
@@ -186,7 +187,7 @@ static void lesson(const Table *t)
             label("che non è briscola,",80,49,ivory);
             label("scegli una carta che",80,61,ivory);
             label("perderebbe la presa.",80,73,ivory);
-            label("Almeno 10 punti in due?",80,91,mint);
+            label("Anche con zero punti!",80,91,mint);
             label("Premi C invece di Z.",80,103,mint);
         } else {
             label("Premi N prima di Z.",80,33,mint);
@@ -264,7 +265,7 @@ static void match(const Table *t)
                   stopped ? "Morso parato" : "Morso +14"),80,76,gold);
         } else label(TextFormat("%s +%d    Z Raccogli",who,trick.points),80,76,gold);
     } else if (turn) {
-        if (hint==CHANGE_SUIT) label("Premi C per vincere!",80,76,gold);
+        if (hint==CHANGE_SUIT) label("C per fare briscola",80,76,gold);
         else if (activePowers(t)&CHANGE_SUIT) label("C Cambio seme",80,76,mint);
         else label(g->played ? "Rispondi" : "Apri tu",80,76,ivory);
     }

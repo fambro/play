@@ -61,7 +61,7 @@ static bool canChange(const Briscola *g, int player, int index)
     if (g->played!=1 || g->leader==player || index<0 || index>=g->count[player]) return false;
     Card a=g->table[0], b=g->hand[player][index];
     Suit trump=g->deck[0].suit;
-    return a.suit!=trump && !beats(b,a,trump) && cardPoints(a)+cardPoints(b)>=10;
+    return a.suit!=trump && !beats(b,a,trump);
 }
 
 bool eliaChangeSuit(Table *t, int index)
@@ -97,10 +97,17 @@ bool blockTrump(Table *t, int player)
         t->trumpAt=t->game.tricks+1;
     } else {
         if (player!=1 || t->mode!=AT_TABLE || t->opponent!=FATHER || t->fatherAt ||
-            !canStopTrump(t,1) || previewTrick(t).points<4) return false;
+            !canStopTrump(t,1)) return false;
         t->fatherAt=t->game.tricks+1;
     }
     return true;
+}
+
+unsigned usedPowers(const Table *t)
+{
+    if (t->mode==SELECT_OPPONENT) return 0;
+    return (t->changedAt ? CHANGE_SUIT : 0) |
+           (t->blockedAt || t->trumpAt ? NON_VALE : 0);
 }
 
 unsigned activePowers(const Table *t)
@@ -217,13 +224,17 @@ void updateTable(Table *t, int keys, float dt, uint32_t seed)
         t->delay -= dt;
         if (t->delay > 0) return;
         int choice=chooseCard(g,t->opponent);
+        int change=-1;
         if (t->opponent==ELIA && !t->classic && !t->eliaAt && g->played==1) {
             for (int i=0;i<g->count[1];i++) {
-                if (canChange(g,1,i) && (!canChange(g,1,choice) ||
-                    cardPoints(g->hand[1][i])>cardPoints(g->hand[1][choice]))) choice=i;
+                if (!canChange(g,1,i)) continue;
+                // Elia saves the trick for a useful pot while cards remain to draw.
+                int points=cardPoints(g->hand[1][i]);
+                if (g->remaining && cardPoints(g->table[0])+points<4) continue;
+                if (change<0 || points>cardPoints(g->hand[1][change])) change=i;
             }
         }
-        if (eliaChangeSuit(t,choice)) {
+        if (change>=0 && eliaChangeSuit(t,change)) {
             t->mode=ELIA_DEMO;
             t->time=0;
         } else playCard(g,1,choice);

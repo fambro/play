@@ -23,6 +23,7 @@ static void resume(Piazza *p)
     assert(p->stage==restored.stage && p->wins==restored.wins && p->page==restored.page);
     assert(p->x==restored.x && p->y==restored.y);
     Table *a=&p->table, *b=&restored.table;
+    assert(usedPowers(a)==usedPowers(b));
     assert(a->mode==b->mode && a->hintsSeen==b->hintsSeen);
     if (a->mode!=SELECT_OPPONENT) {
         assert(a->opponent==b->opponent && a->selected==b->selected);

@@ -72,6 +72,7 @@ static void elia(void)
     g->hand[1][2]=(Card){DENARI,FOUR};
     tap(&t,BUTTON_Z);
     updateTable(&t,0,1,0);
+    assert(!usedPowers(&t));
     assert(t.mode==ELIA_DEMO && t.eliaAt==1 && !t.changedAt);
     assert(g->table[1].suit==SPADE && previewTrick(&t).winner==1);
     tap(&t,BUTTON_X);
@@ -100,11 +101,34 @@ static Table reply(Strategy npc, int leader, Card lead, Card response)
     return t;
 }
 
+static void zeroPointChange(void)
+{
+    Card lead={COPPE,FOUR}, replyCard={SPADE,TWO};
+    Table t=reply(DOG,1,lead,replyCard);
+    assert(activePowers(&t)==CHANGE_SUIT);
+    tap(&t,BUTTON_C);
+    assert(t.changedAt==1 && !t.fatherAt && previewTrick(&t).winner==0);
+    tap(&t,BUTTON_Z);
+    assert(t.game.leader==0 && t.game.score[0]==0 && t.game.taken[SPADE][TWO]);
+    t.game.leader=1;
+    t.game.hand[1][0]=(Card){COPPE,ACE};
+    t.game.hand[0][0]=(Card){SPADE,FOUR};
+    assert(playCard(&t.game,1,0) && !changeSuit(&t));
+
+    t=reply(ELIA,0,lead,replyCard);
+    assert(eliaChangeSuit(&t,0) && previewTrick(&t).winner==1);
+    t=reply(FATHER,1,(Card){DENARI,TWO},replyCard);
+    assert(!activePowers(&t));
+    t=reply(FATHER,1,lead,(Card){COPPE,FIVE});
+    assert(!activePowers(&t));
+}
+
 static void nonVale(void)
 {
     Card ace={COPPE,ACE}, low={DENARI,TWO}, blank={SPADE,TWO};
     Table t=reply(FATHER,1,ace,blank);
     tap(&t,BUTTON_C);
+    assert(usedPowers(&t)==CHANGE_SUIT);
     assert(t.mode==FATHER_DEMO && t.changedAt==1 && t.fatherAt==1);
     tap(&t,BUTTON_Z);
     assert(previewTrick(&t).winner==1);
@@ -121,7 +145,16 @@ static void nonVale(void)
     assert(t.mode==FATHER_DEMO);
     t=reply(FATHER,1,(Card){COPPE,KNIGHT},low);
     tap(&t,BUTTON_Z);
-    assert(!t.fatherAt && previewTrick(&t).winner==0);
+    assert(t.fatherAt==1 && previewTrick(&t).winner==1);
+    t=reply(FATHER,1,blank,low);
+    tap(&t,BUTTON_Z);
+    assert(t.mode==FATHER_DEMO && previewTrick(&t).points==0);
+    tap(&t,BUTTON_Z);
+    tap(&t,BUTTON_Z);
+    assert(t.game.leader==1 && t.game.score[1]==0 && t.fatherAt==1);
+    t=reply(FATHER,1,(Card){COPPE,FOUR},blank);
+    tap(&t,BUTTON_C);
+    assert(t.mode==FATHER_DEMO && t.changedAt==1 && previewTrick(&t).winner==1);
 
     t=reply(ELIA,0,ace,blank);
     assert(eliaChangeSuit(&t,0));
@@ -142,12 +175,13 @@ static void nonVale(void)
     t.powers=NON_VALE;
     assert(blockOptions(&t)==(STOP_TRUMP|STOP_BITE));
     tap(&t,BUTTON_N);
-    assert(t.mode==CHOOSE_TRUMP);
+    assert(t.mode==CHOOSE_TRUMP && !usedPowers(&t));
     tap(&t,BUTTON_X);
     assert(t.mode==AT_TABLE && !t.blockedAt && !t.trumpAt);
     tap(&t,BUTTON_N);
     Table bite=t;
     tap(&t,BUTTON_Z);
+    assert(usedPowers(&t)==NON_VALE);
     assert(!activePowers(&t) && t.trumpAt && !previewTrick(&t).bite);
     tap(&t,BUTTON_Z);
     assert(t.game.score[0]==11 && !t.bites && t.game.taken[DENARI][TWO]);
@@ -174,7 +208,7 @@ static void abilities(void)
     t.powers=BOTH;
     assert(activePowers(&t)==CHANGE_SUIT);
     tap(&t,RIGHT);
-    assert(!activePowers(&t)); // Would win without it.
+    assert(!activePowers(&t) && !usedPowers(&t)); // Would win without it.
     tap(&t,LEFT);
     tap(&t,BUTTON_C);
     assert(t.changedAt==1 && !activePowers(&t) && previewTrick(&t).winner==0);
@@ -194,6 +228,7 @@ static void abilities(void)
         assert(biteBonus(&t,t.bites)==(i<2 ? 0 : 14));
     }
     assert(t.bites==3 && t.blockedAt==3);
+    assert(usedPowers(&t)==BOTH);
     g->tricks=20;
     g->score[0]=66; g->score[1]=54;
     assert(tableResult(&t)==1);
@@ -201,12 +236,14 @@ static void abilities(void)
     assert(tableResult(&t)==BRISCOLA_DRAW);
     t.mode=RESULT;
     tap(&t,BUTTON_Z);
+    assert(!usedPowers(&t));
     assert(!t.bites && !t.blockedAt && !t.changedAt && t.powers==BOTH);
 }
 
 int main(void)
 {
     elia();
+    zeroPointChange();
     nonVale();
     abilities();
     match(ELIA);

@@ -34,7 +34,8 @@ card points. The bones track those tricks. Gold means scored, crossed means
 cancelled. Bonuses are included in the dog's score. Highest total after 20
 tricks wins. The player cannot learn this power.
 
-Elia uses Cambio seme on his first eligible reply, once per match. Press Z
+Elia saves Cambio seme for a trick worth at least four points while the deck
+has cards to draw. Once the deck is empty he takes any opportunity. Press Z
 to compare the original card with the new trump and return to the trick.
 Each first win over Elia or his father reveals a clue and teaches a power
 before the rematch menu. Z advances these pages. The first time a power is
@@ -42,10 +43,11 @@ available, its button flashes until you use it or play normally. Autosave
 keeps tutorial progress, including the current page, across sessions.
 
 Beating Elia and his father unlocks two buttons below the screen. Each lights up only
-when usable. Click, tap or press the corresponding key once per match.
+when usable. Grey buttons are disabled. A red slash marks a power already
+used in this match. Click, tap or press the corresponding key once per match.
 
 - **C · Cambio seme** plays the selected losing reply as trump if the lead
-  is off-trump and the trick totals at least 10 points. The original suit
+  is off-trump, even on a zero-point trick. The original suit
   remains in card memory.
 - **N · Non vale!** stops a trump played against your off-trump lead,
   including Elia’s Cambio seme. You take the trick. Alternatively, cancel
@@ -54,7 +56,7 @@ when usable. Click, tap or press the corresponding key once per match.
   or X to cancel. Stopping a trump leaves that bite available to the dog.
 
 The father uses Non vale! on the first trump that cuts his off-trump lead
-on a trick worth at least four points. The player has no point threshold.
+even when the trick is worth zero points.
 
 With both unlocked, using Cambio seme also cancels one dog bonus, past or
 future. It leaves the manual Non vale! available. Rematches refresh both.

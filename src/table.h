@@ -21,6 +21,7 @@ typedef struct {
 
 Trick previewTrick(const Table *t);
 unsigned activePowers(const Table *t);
+unsigned usedPowers(const Table *t);
 int biteBonus(const Table *t, int bites);
 int tableResult(const Table *t);
 bool eliaChangeSuit(Table *t, int index);
